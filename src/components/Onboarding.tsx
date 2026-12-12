@@ -97,7 +97,7 @@ export function Onboarding() {
           <button className={`${btn.primary} w-full`} disabled={busy}>
             {busy ? "Please wait…" : mode === "create" ? "Create family" : "Join family"}
           </button>
-          <button type="button" onClick={() => supabase.auth.signOut()} className={`${btn.ghost} w-full`}>
+          <button type="button" onClick={() => supabase.auth.signOut({ scope: "local" })} className={`${btn.ghost} w-full`}>
             Sign out
           </button>
         </form>

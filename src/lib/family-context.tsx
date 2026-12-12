@@ -8,6 +8,9 @@ import type { Child, Family, Member, Schedule, Transaction } from "./types";
 type Status = "loading" | "not-configured" | "signed-out" | "no-family" | "ready" | "error";
 
 interface FamilyData {
+  /** "parent" can do everything; "child" sees only their own money. */
+  role: Member["role"];
+  myChildId: string | null;
   family: Family;
   members: Member[];
   kids: Child[];
@@ -60,7 +63,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       try {
         const { data: mem, error: memErr } = await supabase
           .from("family_members")
-          .select("family_id")
+          .select("family_id, role, child_id")
           .eq("user_id", userId)
           .order("joined_at")
           .limit(1);
@@ -71,9 +74,11 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         const fid = mem[0].family_id as string;
+        const role = (mem[0].role ?? "parent") as Member["role"];
+        const myChildId = (mem[0].child_id ?? null) as string | null;
 
         // Families created before time zones existed: adopt this device's time zone once.
-        if (payDue) {
+        if (payDue && role === "parent") {
           const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
           await supabase.from("families").update({ timezone: tz }).eq("id", fid).eq("timezone", "UTC").neq("timezone", tz);
         }
@@ -84,7 +89,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
         }
 
         const [f, m, c, s, t] = await Promise.all([
-          supabase.from("families").select("*").eq("id", fid).single(),
+          // Kids can't read the family row (it holds the join code), so they get the basics.
+          role === "parent"
+            ? supabase.from("families").select("*").eq("id", fid).single()
+            : supabase.rpc("family_basics", { p_family: fid }).single(),
           supabase.from("family_members").select("*").eq("family_id", fid).order("joined_at"),
           supabase.from("children").select("*").eq("family_id", fid).order("created_at"),
           supabase.from("schedules").select("*").eq("family_id", fid).order("created_at"),
@@ -99,6 +107,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
         if (firstError) throw firstError;
 
         setData({
+          role,
+          myChildId,
           family: f.data as Family,
           members: m.data as Member[],
           kids: c.data as Child[],

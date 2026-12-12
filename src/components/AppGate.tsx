@@ -2,12 +2,13 @@
 
 import { useFamily } from "@/lib/family-context";
 import { AuthScreen } from "./AuthScreen";
+import { KidHome } from "./KidHome";
 import { Onboarding } from "./Onboarding";
 import { btn, Centered } from "./ui";
 
 /** Shows sign-in / family setup until the user has a family, then the page. */
 export function AppGate({ children }: { children: React.ReactNode }) {
-  const { status, error, refresh } = useFamily();
+  const { status, error, refresh, role } = useFamily();
 
   switch (status) {
     case "loading":
@@ -48,6 +49,7 @@ export function AppGate({ children }: { children: React.ReactNode }) {
         </Centered>
       );
     default:
-      return <>{children}</>;
+      // Kids always get their own read-only screen, whatever page they open.
+      return role === "child" ? <KidHome /> : <>{children}</>;
   }
 }

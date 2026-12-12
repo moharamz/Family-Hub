@@ -5,7 +5,8 @@ export interface Family {
   id: string;
   name: string;
   currency: string;
-  join_code: string;
+  /** Only visible to parents. */
+  join_code?: string;
   timezone?: string;
   created_by: string;
 }
@@ -15,6 +16,8 @@ export interface Member {
   user_id: string;
   display_name: string;
   role: "parent" | "child";
+  child_id?: string | null;
+  username?: string | null;
 }
 
 export interface Child {

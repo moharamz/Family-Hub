@@ -9,13 +9,14 @@ import { supabase } from "@/lib/supabase";
 import type { Schedule, Transaction } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
 import { ChildForm } from "./forms";
+import { callKidLogin, KidLoginSection } from "./KidLogin";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Centered, Modal, errorMessage } from "./ui";
 
 export function ChildDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { family, kids = [], schedules = [], transactions = [], balanceOf, refresh } = useFamily();
+  const { family, kids = [], members = [], schedules = [], transactions = [], balanceOf, refresh } = useFamily();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const child = kids.find((c) => c.id === id);
@@ -61,6 +62,13 @@ export function ChildDetail() {
   };
   const removeChild = async () => {
     if (!confirm(`Remove ${child.name} and ALL of their history? This can’t be undone.`)) return;
+    if (members.some((m) => m.child_id === child.id)) {
+      try {
+        await callKidLogin({ action: "remove", childId: child.id });
+      } catch (e) {
+        return setError(errorMessage(e));
+      }
+    }
     const { error } = await supabase.from("children").delete().eq("id", child.id);
     if (error) return setError(errorMessage(error));
     router.push("/");
@@ -140,6 +148,8 @@ export function ChildDetail() {
           </ul>
         )}
       </section>
+
+      <KidLoginSection child={child} />
 
       <div className="mt-10 text-center">
         <button onClick={removeChild} className="text-sm text-rose-500 hover:underline">

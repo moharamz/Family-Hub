@@ -28,7 +28,7 @@ export function Dashboard() {
           <button onClick={() => setInviting(true)} className={`${btn.secondary} py-2 text-sm`}>
             👥 Invite
           </button>
-          <button onClick={() => supabase.auth.signOut()} className={btn.ghost}>
+          <button onClick={() => supabase.auth.signOut({ scope: "local" })} className={btn.ghost}>
             Sign out
           </button>
         </div>
@@ -69,7 +69,10 @@ export function Dashboard() {
       )}
 
       <p className="mt-10 text-center text-xs text-slate-400">
-        {members.map((m) => m.display_name).join(" · ")}
+        {members
+          .filter((m) => m.role === "parent")
+          .map((m) => m.display_name)
+          .join(" · ")}
       </p>
 
       <Modal open={adding} title="Add a child" onClose={() => setAdding(false)}>
@@ -121,7 +124,7 @@ function InvitePanel() {
   const { family, refresh } = useFamily();
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const code = family!.join_code;
+  const code = family!.join_code ?? "";
 
   async function copy() {
     await navigator.clipboard.writeText(code);
