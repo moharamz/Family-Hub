@@ -1,0 +1,238 @@
+"use client";
+
+import { useState } from "react";
+import { useFamily } from "@/lib/family-context";
+import { CHILD_COLORS, CHILD_EMOJIS, FREQUENCY_LABEL, formatMoney, parseAmount, todayISO } from "@/lib/format";
+import { supabase } from "@/lib/supabase";
+import type { Child, Frequency } from "@/lib/types";
+import { btn, ErrorText, Field, input, errorMessage } from "./ui";
+
+function AmountInput({ value, onChange, currency }: { value: string; onChange: (v: string) => void; currency: string }) {
+  const symbol = formatMoney(0, currency).replace(/[\d.,\s]/g, "") || currency;
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-200">
+      <span className="shrink-0 text-lg font-semibold text-slate-400">{symbol}</span>
+      <input
+        className="min-w-0 flex-1 bg-transparent py-3 text-2xl font-bold text-slate-900 outline-none"
+        inputMode="decimal"
+        placeholder="0.00"
+        required
+        autoFocus
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/** One-time top-up or penalty. */
+export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup" | "penalty"; onDone: () => void }) {
+  const { family, refresh, balanceOf } = useFamily();
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const currency = family!.currency;
+  const cents = parseAmount(amount);
+  const signed = cents ? (kind === "penalty" ? -cents : cents) : 0;
+  const newBalance = balanceOf(child.id) + signed;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cents) return setError("Please enter an amount, e.g. 5 or 2.50");
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.from("transactions").insert({
+      family_id: family!.id,
+      child_id: child.id,
+      amount_cents: signed,
+      kind,
+      note: note.trim() || null,
+      occurred_on: date,
+    });
+    if (error) {
+      setError(errorMessage(error));
+      setBusy(false);
+      return;
+    }
+    await refresh();
+    onDone();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Amount">
+        <AmountInput value={amount} onChange={setAmount} currency={currency} />
+      </Field>
+      <Field label={kind === "penalty" ? "Reason" : "Note (optional)"}>
+        <input
+          className={input}
+          maxLength={120}
+          required={kind === "penalty"}
+          placeholder={kind === "penalty" ? "e.g. Didn’t tidy room" : "e.g. Birthday money from Grandma"}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </Field>
+      <Field label="Date">
+        <input className={input} type="date" max={todayISO()} required value={date} onChange={(e) => setDate(e.target.value)} />
+      </Field>
+
+      {cents && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${newBalance < 0 ? "bg-rose-50 text-rose-700" : "bg-slate-50 text-slate-600"}`}>
+          {child.name}’s new balance: <b>{formatMoney(newBalance, currency)}</b>
+          {newBalance < 0 && " (in debt)"}
+        </p>
+      )}
+
+      <ErrorText message={error} />
+      <button className={`${kind === "penalty" ? btn.danger : btn.primary} w-full`} disabled={busy}>
+        {busy ? "Saving…" : kind === "penalty" ? "Apply penalty" : "Add top-up"}
+      </button>
+    </form>
+  );
+}
+
+/** Recurring pocket money. */
+export function ScheduleForm({ child, onDone }: { child: Child; onDone: () => void }) {
+  const { family, refresh } = useFamily();
+  const [amount, setAmount] = useState("");
+  const [frequency, setFrequency] = useState<Frequency>("weekly");
+  const [start, setStart] = useState(todayISO());
+  const [note, setNote] = useState("Pocket money");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const currency = family!.currency;
+  const cents = parseAmount(amount);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!cents) return setError("Please enter an amount, e.g. 5 or 2.50");
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.from("schedules").insert({
+      family_id: family!.id,
+      child_id: child.id,
+      amount_cents: cents,
+      frequency,
+      start_date: start,
+      next_run: start,
+      note: note.trim() || null,
+    });
+    if (error) {
+      setError(errorMessage(error));
+      setBusy(false);
+      return;
+    }
+    await refresh(true); // pays straight away if it starts today
+    onDone();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Amount each time">
+        <AmountInput value={amount} onChange={setAmount} currency={currency} />
+      </Field>
+      <Field label="How often">
+        <div className="grid grid-cols-3 gap-2">
+          {(Object.keys(FREQUENCY_LABEL) as Frequency[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFrequency(f)}
+              className={`rounded-xl px-2 py-3 text-sm font-semibold ring-1 transition ${
+                frequency === f ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-200"
+              }`}
+            >
+              {f === "fortnightly" ? "2 weeks" : f[0].toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="First payment" hint="Later payments follow on the same weekday / day of the month.">
+        <input className={input} type="date" min={todayISO()} required value={start} onChange={(e) => setStart(e.target.value)} />
+      </Field>
+      <Field label="Label">
+        <input className={input} maxLength={60} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+
+      {cents && (
+        <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          {child.name} will get <b>{formatMoney(cents, currency)}</b> {FREQUENCY_LABEL[frequency]}.
+        </p>
+      )}
+
+      <ErrorText message={error} />
+      <button className={`${btn.primary} w-full`} disabled={busy}>
+        {busy ? "Saving…" : "Start schedule"}
+      </button>
+    </form>
+  );
+}
+
+/** Add a new child, or edit an existing one. */
+export function ChildForm({ child, onDone }: { child?: Child; onDone: () => void }) {
+  const { family, refresh } = useFamily();
+  const [name, setName] = useState(child?.name ?? "");
+  const [emoji, setEmoji] = useState(child?.emoji ?? CHILD_EMOJIS[0]);
+  const [color, setColor] = useState(child?.color ?? "sky");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const values = { name: name.trim(), emoji, color };
+    const { error } = child
+      ? await supabase.from("children").update(values).eq("id", child.id)
+      : await supabase.from("children").insert({ ...values, family_id: family!.id });
+    if (error) {
+      setError(errorMessage(error));
+      setBusy(false);
+      return;
+    }
+    await refresh();
+    onDone();
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Name">
+        <input className={input} required maxLength={60} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Avatar">
+        <div className="grid grid-cols-6 gap-2">
+          {CHILD_EMOJIS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => setEmoji(e)}
+              className={`rounded-xl py-2 text-2xl ring-1 transition ${emoji === e ? "bg-indigo-50 ring-2 ring-indigo-500" : "ring-slate-200"}`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="Colour">
+        <div className="flex gap-3">
+          {Object.entries(CHILD_COLORS).map(([key, c]) => (
+            <button
+              key={key}
+              type="button"
+              aria-label={key}
+              onClick={() => setColor(key)}
+              className={`h-9 w-9 rounded-full ${c.dot} ${color === key ? "ring-4 ring-indigo-200 ring-offset-2" : ""}`}
+            />
+          ))}
+        </div>
+      </Field>
+      <ErrorText message={error} />
+      <button className={`${btn.primary} w-full`} disabled={busy}>
+        {busy ? "Saving…" : child ? "Save changes" : "Add child"}
+      </button>
+    </form>
+  );
+}
