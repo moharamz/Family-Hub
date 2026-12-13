@@ -9,6 +9,7 @@ import type { Child } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
 import { useWeekScore } from "./Checklist";
 import { ChildForm } from "./forms";
+import { ParentTabs } from "./ParentTabs";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Modal, errorMessage } from "./ui";
 
@@ -20,7 +21,7 @@ export function Dashboard() {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6">
-      <header className="mb-6 flex items-center justify-between gap-3">
+      <header className="mb-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-500">Family Hub</p>
           <h1 className="truncate text-2xl font-bold text-slate-900">{family!.name}</h1>
@@ -34,6 +35,7 @@ export function Dashboard() {
           </button>
         </div>
       </header>
+      <ParentTabs active="money" />
 
       <section className="mb-2 flex items-center justify-between">
         <h2 className="text-lg font-bold text-slate-900">Pocket money</h2>

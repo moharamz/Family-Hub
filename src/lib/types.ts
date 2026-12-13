@@ -82,6 +82,28 @@ export interface Transaction {
   bucket_id?: string | null;
 }
 
+export type ListKind = "todo" | "groceries" | "wishlist";
+
+export interface ListItem {
+  id: string;
+  family_id: string;
+  list: ListKind;
+  title: string;
+  note: string | null;
+  quantity: string | null;
+  due_on: string | null;
+  assigned_to: string | null;
+  for_child: string | null;
+  for_member: string | null;
+  price_cents: number | null;
+  url: string | null;
+  done: boolean;
+  done_at: string | null;
+  done_by: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
 export interface Bucket {
   id: string;
   family_id: string;
