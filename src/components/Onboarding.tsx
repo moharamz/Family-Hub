@@ -29,7 +29,11 @@ export function Onboarding() {
               p_currency: currency,
               p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             })
-          : await supabase.rpc("join_family", { p_code: code, p_display_name: yourName });
+          : await supabase.rpc("join_family", { p_code: code, p_display_name: yourName }).then((r) => {
+              // join_family answers {"error": "…"} for a wrong or expired code.
+              const msg = (r.data as { error?: string } | null)?.error;
+              return msg ? { error: new Error(msg) } : r;
+            });
       if (error) throw error;
       await refresh(true);
     } catch (err) {
@@ -81,12 +85,13 @@ export function Onboarding() {
               </Field>
             </>
           ) : (
-            <Field label="Family code" hint="Your partner can find it on the home screen under “Invite”.">
+            <Field label="Invite code" hint="Your partner makes one under “👥 Family”. It works once, for 24 hours.">
               <input
                 className={`${input} font-mono uppercase tracking-widest`}
                 required
-                maxLength={8}
-                placeholder="AB12CD34"
+                maxLength={14}
+                autoComplete="off"
+                placeholder="ABCDE-FGH23"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />

@@ -7,6 +7,8 @@ export interface Family {
   currency: string;
   /** Only visible to parents. */
   join_code?: string;
+  /** The code only works before this time (and only once). */
+  join_code_expires_at?: string | null;
   timezone?: string;
   created_by: string;
 }
