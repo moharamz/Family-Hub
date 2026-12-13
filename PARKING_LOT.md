@@ -15,6 +15,7 @@ Ideas we like but haven't built yet. Pick any of these up later.
 
 ## Family app (the bigger vision)
 
-- **Shared family calendar** — events, appointments, school dates.
+- **Kids see their own events** — events tagged for a child show on that child's screen (read-only).
+- **Calendar reminders** — a nudge before appointments (needs push notifications).
 - **Special events** — birthdays and occasions, linked to wish lists.
 - **Family feed** — a social-style timeline of what's happening (wins, photos, milestones).
