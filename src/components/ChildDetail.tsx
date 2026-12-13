@@ -8,6 +8,7 @@ import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/fo
 import { supabase } from "@/lib/supabase";
 import type { Schedule, Transaction } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
+import { BucketsSection } from "./Buckets";
 import { ChecklistSection } from "./Checklist";
 import { ChildForm } from "./forms";
 import { callKidLogin, KidLoginSection } from "./KidLogin";
@@ -105,6 +106,8 @@ export function ChildDetail() {
       </section>
 
       {error && <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+
+      <BucketsSection child={child} />
 
       <ChecklistSection child={child} />
 

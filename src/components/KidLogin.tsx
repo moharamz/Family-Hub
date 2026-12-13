@@ -59,7 +59,7 @@ export function KidLoginSection({ child }: { child: Child }) {
             <div className="flex-1">
               <p className="text-sm text-slate-500">Username</p>
               <p className="font-mono text-lg font-bold text-slate-900">{login.username}</p>
-              <p className="mt-1 text-xs text-slate-500">They sign in with “I’m a kid”. They can only look — not change anything.</p>
+              <p className="mt-1 text-xs text-slate-500">They sign in with “I’m a kid”. They can see their money and share it between buckets — nothing else.</p>
             </div>
             <button onClick={() => setDialog("reset")} className={btn.ghost}>
               New PIN
@@ -71,7 +71,7 @@ export function KidLoginSection({ child }: { child: Child }) {
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <p className="flex-1 text-sm text-slate-600">
-              Let {child.name} see their own balance and history (view only) with a username and PIN.
+              Let {child.name} see their own balance and history, and share their money between buckets, with a username and PIN.
             </p>
             <button onClick={() => setDialog("create")} className={`${btn.primary} py-2 text-sm`}>
               Give {child.name} a login

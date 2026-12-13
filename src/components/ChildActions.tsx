@@ -5,11 +5,11 @@ import type { Child } from "@/lib/types";
 import { MoneyForm, ScheduleForm } from "./forms";
 import { Modal } from "./ui";
 
-type Action = "topup" | "penalty" | "schedule";
+type Action = "topup" | "withdrawal" | "schedule";
 
 const TITLES: Record<Action, (name: string) => string> = {
   topup: (n) => `Top up ${n}`,
-  penalty: (n) => `Penalty for ${n}`,
+  withdrawal: (n) => `Withdraw from ${n}’s money`,
   schedule: (n) => `Schedule pocket money for ${n}`,
 };
 
@@ -25,7 +25,7 @@ export function ChildActions({ child, variant = "light" }: { child: Child; varia
 
   const buttons: { key: Action; label: string; icon: string }[] = [
     { key: "topup", label: "Top up", icon: "＋" },
-    { key: "penalty", label: "Penalty", icon: "−" },
+    { key: "withdrawal", label: "Withdraw", icon: "−" },
     { key: "schedule", label: "Schedule", icon: "↻" },
   ];
 

@@ -1,4 +1,4 @@
-export type Kind = "allowance" | "topup" | "penalty" | "adjustment";
+export type Kind = "allowance" | "topup" | "penalty" | "purchase" | "adjustment";
 export type Frequency = "weekly" | "fortnightly" | "monthly";
 
 export interface Family {
@@ -77,6 +77,28 @@ export interface Transaction {
   note: string | null;
   schedule_id: string | null;
   occurred_on: string;
+  created_by: string | null;
+  created_at: string;
+  bucket_id?: string | null;
+}
+
+export interface Bucket {
+  id: string;
+  family_id: string;
+  name: string;
+  emoji: string;
+  kid_can_withdraw: boolean;
+  sort: number;
+  created_at: string;
+}
+
+export interface BucketMove {
+  id: string;
+  family_id: string;
+  child_id: string;
+  from_bucket: string | null;
+  to_bucket: string | null;
+  amount_cents: number;
   created_by: string | null;
   created_at: string;
 }

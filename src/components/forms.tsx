@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useFamily } from "@/lib/family-context";
+import { splitFor } from "@/lib/buckets";
 import { addDays } from "@/lib/checklist";
 import { CHILD_COLORS, CHILD_EMOJIS, FREQUENCY_LABEL, formatDate, formatMoney, parseAmount, todayISO } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
@@ -26,18 +27,29 @@ function AmountInput({ value, onChange, currency }: { value: string; onChange: (
   );
 }
 
-/** One-time top-up or penalty. */
-export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup" | "penalty"; onDone: () => void }) {
-  const { family, refresh, balanceOf } = useFamily();
+const REASONS: Record<"penalty" | "purchase", { icon: string; label: string; notePrompt: string; placeholder: string }> = {
+  purchase: { icon: "🛍️", label: "Purchase", notePrompt: "What was bought?", placeholder: "e.g. Lego set" },
+  penalty: { icon: "⚠️", label: "Penalty", notePrompt: "Reason", placeholder: "e.g. Didn’t tidy room" },
+};
+
+/** One-time top-up, or a withdrawal (purchase or penalty). */
+export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup" | "withdrawal"; onDone: () => void }) {
+  const { family, refresh, balanceOf, buckets = [], moves = [], transactions = [], bucketsReady } = useFamily();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(todayISO());
+  const [reason, setReason] = useState<"penalty" | "purchase">(bucketsReady ? "purchase" : "penalty");
+  const [bucketId, setBucketId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currency = family!.currency;
   const cents = parseAmount(amount);
-  const signed = cents ? (kind === "penalty" ? -cents : cents) : 0;
+  const withdrawal = kind === "withdrawal";
+  const signed = cents ? (withdrawal ? -cents : cents) : 0;
   const newBalance = balanceOf(child.id) + signed;
+  const split = splitFor(child.id, buckets, moves, transactions);
+  const fromBalance = bucketId ? (split.byBucket.get(bucketId) ?? 0) : split.free;
+  const r = REASONS[reason];
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,9 +60,10 @@ export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup"
       family_id: family!.id,
       child_id: child.id,
       amount_cents: signed,
-      kind,
+      kind: withdrawal ? reason : "topup",
       note: note.trim() || null,
       occurred_on: date,
+      ...(withdrawal && bucketId ? { bucket_id: bucketId } : {}),
     });
     if (error) {
       setError(errorMessage(error));
@@ -63,15 +76,58 @@ export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup"
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {withdrawal && bucketsReady && (
+        <Field label="Type">
+          <div className="grid grid-cols-2 gap-2">
+            {(["purchase", "penalty"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setReason(k)}
+                className={`rounded-xl py-3 text-sm font-semibold ring-1 transition ${
+                  reason === k ? "bg-indigo-600 text-white ring-indigo-600" : "bg-white text-slate-700 ring-slate-200"
+                }`}
+              >
+                {REASONS[k].icon} {REASONS[k].label}
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
       <Field label="Amount">
         <AmountInput value={amount} onChange={setAmount} currency={currency} />
       </Field>
-      <Field label={kind === "penalty" ? "Reason" : "Note (optional)"}>
+      {withdrawal && buckets.length > 0 && (
+        <Field label="Take it from">
+          <div className="flex flex-wrap gap-2">
+            {[null, ...buckets.map((b) => b.id)].map((id) => {
+              const b = buckets.find((x) => x.id === id);
+              const bal = id ? (split.byBucket.get(id) ?? 0) : split.free;
+              return (
+                <button
+                  key={id ?? "free"}
+                  type="button"
+                  onClick={() => setBucketId(id)}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium ring-1 ${
+                    bucketId === id ? "bg-indigo-600 text-white ring-indigo-600" : "text-slate-700 ring-slate-200"
+                  }`}
+                >
+                  {b ? `${b.emoji} ${b.name}` : "💰 Not in a bucket"} · {formatMoney(bal, currency)}
+                </button>
+              );
+            })}
+          </div>
+          {cents && cents > fromBalance && (
+            <p className="mt-1 text-xs text-amber-700">That’s more than is there — it will go below zero.</p>
+          )}
+        </Field>
+      )}
+      <Field label={withdrawal ? r.notePrompt : "Note (optional)"}>
         <input
           className={input}
           maxLength={120}
-          required={kind === "penalty"}
-          placeholder={kind === "penalty" ? "e.g. Didn’t tidy room" : "e.g. Birthday money from Grandma"}
+          required={withdrawal && reason === "penalty"}
+          placeholder={withdrawal ? r.placeholder : "e.g. Birthday money from Grandma"}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -88,8 +144,8 @@ export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup"
       )}
 
       <ErrorText message={error} />
-      <button className={`${kind === "penalty" ? btn.danger : btn.primary} w-full`} disabled={busy}>
-        {busy ? "Saving…" : kind === "penalty" ? "Apply penalty" : "Add top-up"}
+      <button className={`${withdrawal ? btn.danger : btn.primary} w-full`} disabled={busy}>
+        {busy ? "Saving…" : withdrawal ? `Withdraw (${r.label.toLowerCase()})` : "Add top-up"}
       </button>
     </form>
   );

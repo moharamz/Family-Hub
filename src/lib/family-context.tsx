@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { supabase, supabaseConfigured } from "./supabase";
 import { addDays } from "./checklist";
 import { todayISO } from "./format";
-import type { Child, Family, Member, Schedule, Task, TaskCheck, Transaction } from "./types";
+import type { Bucket, BucketMove, Child, Family, Member, Schedule, Task, TaskCheck, Transaction } from "./types";
 
 type Status = "loading" | "not-configured" | "signed-out" | "no-family" | "ready" | "error";
 
@@ -22,6 +22,10 @@ interface FamilyData {
   checks: TaskCheck[];
   /** False until database update 004 has been run. */
   checklistReady: boolean;
+  buckets: Bucket[];
+  moves: BucketMove[];
+  /** False until database update 005 has been run. */
+  bucketsReady: boolean;
 }
 
 interface FamilyContextValue extends Partial<FamilyData> {
@@ -95,7 +99,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
         }
 
         const since = addDays(todayISO(), -180);
-        const [f, m, c, s, t, tk, ck] = await Promise.all([
+        const [f, m, c, s, t, tk, ck, bk, bm] = await Promise.all([
           // Kids can't read the family row (it holds the join code), so they get the basics.
           role === "parent"
             ? supabase.from("families").select("*").eq("id", fid).single()
@@ -111,6 +115,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
             .order("created_at", { ascending: false }),
           supabase.from("tasks").select("*").eq("family_id", fid).order("created_at"),
           supabase.from("task_checks").select("*").eq("family_id", fid).gte("on_date", since),
+          supabase.from("buckets").select("*").eq("family_id", fid).order("sort").order("created_at"),
+          supabase.from("bucket_moves").select("*").eq("family_id", fid).order("created_at", { ascending: false }),
         ]);
         const firstError = [f, m, c, s, t].find((r) => r.error)?.error;
         if (firstError) throw firstError;
@@ -128,6 +134,9 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           tasks: tk.error ? [] : (tk.data as Task[]),
           checks: ck.error ? [] : (ck.data as TaskCheck[]),
           checklistReady: !tk.error,
+          buckets: bk.error ? [] : (bk.data as Bucket[]),
+          moves: bm.error ? [] : (bm.data as BucketMove[]),
+          bucketsReady: !bk.error,
         });
         setError(null);
         setStatus("ready");
@@ -162,7 +171,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       timer.current = setTimeout(() => refresh(false), 300);
     };
     let channel = supabase.channel(`family-${familyId}`);
-    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks"]) {
+    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks", "buckets", "bucket_moves"]) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, reload);
     }
     channel.subscribe();

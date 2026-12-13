@@ -7,7 +7,8 @@ import type { Child, Transaction } from "@/lib/types";
 const KIND: Record<Transaction["kind"], { icon: string; label: string; bg: string }> = {
   allowance: { icon: "↻", label: "Scheduled", bg: "bg-indigo-100 text-indigo-700" },
   topup: { icon: "＋", label: "Top-up", bg: "bg-emerald-100 text-emerald-700" },
-  penalty: { icon: "−", label: "Penalty", bg: "bg-rose-100 text-rose-700" },
+  penalty: { icon: "⚠️", label: "Withdrawal · Penalty", bg: "bg-rose-100 text-rose-700" },
+  purchase: { icon: "🛍️", label: "Withdrawal · Purchase", bg: "bg-amber-100 text-amber-700" },
   adjustment: { icon: "✎", label: "Adjustment", bg: "bg-slate-100 text-slate-700" },
 };
 
@@ -20,8 +21,9 @@ export function TransactionRow({
   child?: Child;
   onDelete?: (tx: Transaction) => void;
 }) {
-  const { family, memberName } = useFamily();
+  const { family, memberName, buckets = [] } = useFamily();
   const k = KIND[tx.kind];
+  const bucket = tx.bucket_id ? buckets.find((b) => b.id === tx.bucket_id) : undefined;
   const who = tx.kind === "allowance" ? "Automatic" : memberName(tx.created_by);
 
   return (
@@ -35,7 +37,8 @@ export function TransactionRow({
           {tx.note || k.label}
         </p>
         <p className="truncate text-xs text-slate-500">
-          {k.label} · {who} · {formatDate(tx.occurred_on)}
+          {k.label}
+          {bucket ? ` from ${bucket.emoji} ${bucket.name}` : ""} · {who} · {formatDate(tx.occurred_on)}
         </p>
       </div>
       <div className={`font-semibold tabular-nums ${tx.amount_cents < 0 ? "text-rose-600" : "text-emerald-600"}`}>

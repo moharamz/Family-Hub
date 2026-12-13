@@ -3,11 +3,12 @@
 import { useFamily } from "@/lib/family-context";
 import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
+import { BucketsSection } from "./Buckets";
 import { ChecklistSection } from "./Checklist";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Centered } from "./ui";
 
-/** What a kid sees after signing in: their own money, read-only. */
+/** What a kid sees after signing in: their own money. They can only share it out between buckets. */
 export function KidHome() {
   const { family, kids = [], myChildId, schedules = [], transactions = [], balanceOf } = useFamily();
   const child = kids.find((c) => c.id === myChildId);
@@ -56,6 +57,8 @@ export function KidHome() {
           <p className="mt-2 text-sm text-white/85">You’ve received {formatMoney(totalIn, currency)} so far.</p>
         )}
       </section>
+
+      <BucketsSection child={child} />
 
       <ChecklistSection child={child} readOnly />
 
