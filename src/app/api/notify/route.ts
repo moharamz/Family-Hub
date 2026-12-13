@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   } catch {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
-  if (!ping.id || !UUID.test(ping.id) || (ping.table !== "posts" && ping.table !== "post_comments")) {
+  if (!ping.id || !UUID.test(ping.id) || (ping.table !== "posts" && ping.table !== "post_comments" && ping.table !== "messages")) {
     return Response.json({ error: "Bad request" }, { status: 400 });
   }
 
@@ -58,9 +58,23 @@ export async function POST(request: Request) {
   let title: string;
   let body: string;
   let recipients: string[];
+  let openUrl = "/";
+  let tag = `post-${ping.table === "posts" ? row.id : row.post_id}`;
   const everyone = (members ?? []).map((m) => m.user_id as string);
 
-  if (ping.table === "posts") {
+  if (ping.table === "messages") {
+    // Chat messages: everyone in the chat except the sender and anyone who muted it.
+    // (Parents reading a kid's chat aren't in it, so they don't get alerts.)
+    const [{ data: chat }, { data: people }] = await Promise.all([
+      admin.from("chats").select("name, is_group").eq("id", row.chat_id).single(),
+      admin.from("chat_members").select("user_id, muted").eq("chat_id", row.chat_id),
+    ]);
+    title = chat?.is_group ? `💬 ${name(row.author_id)} in ${chat.name ?? "your group"}` : `💬 ${name(row.author_id)}`;
+    body = cut(row.body ?? "");
+    recipients = (people ?? []).filter((p) => !p.muted && p.user_id !== row.author_id).map((p) => p.user_id as string);
+    openUrl = `/chats?c=${row.chat_id}`;
+    tag = `chat-${row.chat_id}`;
+  } else if (ping.table === "posts") {
     if (row.kind === "win") {
       const w = winText(row.meta as WinMeta, family?.currency ?? "CAD");
       title = "🏆 Family win";
@@ -96,7 +110,7 @@ export async function POST(request: Request) {
     .in("user_id", recipients);
 
   setVapidDetails("https://famops-app.vercel.app", vapidPublic, vapidPrivate);
-  const payload = JSON.stringify({ title, body, url: "/", tag: `post-${ping.table === "posts" ? row.id : row.post_id}` });
+  const payload = JSON.stringify({ title, body, url: openUrl, tag });
 
   let sent = 0;
   await Promise.all(

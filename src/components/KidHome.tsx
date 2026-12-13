@@ -9,12 +9,16 @@ import { TransactionRow } from "./TransactionRow";
 import { btn, Centered } from "./ui";
 import { unreadPosts, Wall } from "./Wall";
 import { PushToggle } from "./PushToggle";
+import { Chats, unreadChats } from "./Chats";
 import { signOutHere } from "@/lib/push";
 
 /** What a kid sees after signing in: their own money. They can only share it out between buckets. */
 export function KidHome() {
-  const { family, kids = [], myChildId, schedules = [], transactions = [], balanceOf, posts = [], session } = useFamily();
-  const [view, setView] = useState<"home" | "money">("home");
+  const { family, kids = [], myChildId, schedules = [], transactions = [], balanceOf, posts = [], chatMembers = [], messages = [], session } = useFamily();
+  // Alerts for chat messages open /chats: start on the Chats tab then.
+  const [view, setView] = useState<"home" | "chats" | "money">(() =>
+    typeof window !== "undefined" && window.location.pathname.startsWith("/chats") ? "chats" : "home",
+  );
   const child = kids.find((c) => c.id === myChildId);
 
   if (!child) {
@@ -52,14 +56,16 @@ export function KidHome() {
         </div>
       </header>
 
-      <nav className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
+      <nav className="mb-6 grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
         {(
           [
             ["home", "🏠 Home"],
+            ["chats", "💬 Chats"],
             ["money", "💰 My money"],
           ] as const
         ).map(([key, label]) => {
-          const badge = key === "home" && view !== "home" ? unreadPosts(posts, session?.user.id ?? null) : 0;
+          const uid = session?.user.id ?? null;
+          const badge = view === key ? 0 : key === "home" ? unreadPosts(posts, uid) : key === "chats" ? unreadChats(chatMembers, messages, uid) : 0;
           return (
             <button
               key={key}
@@ -75,6 +81,8 @@ export function KidHome() {
 
       {view === "home" ? (
         <Wall />
+      ) : view === "chats" ? (
+        <Chats />
       ) : (
         <>
       <section className={`rounded-3xl bg-gradient-to-br ${colors.card} p-6 text-white shadow-lg`}>

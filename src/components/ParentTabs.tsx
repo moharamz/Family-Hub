@@ -4,26 +4,28 @@ import Link from "next/link";
 import { occurrences } from "@/lib/calendar";
 import { useFamily } from "@/lib/family-context";
 import { todayISO } from "@/lib/format";
+import { unreadChats } from "./Chats";
 import { unreadPosts } from "./Wall";
 
-export type ParentArea = "home" | "money" | "lists" | "calendar";
+export type ParentArea = "home" | "chats" | "money" | "lists" | "calendar";
 
 /** Switch between the parents' main areas. */
 export function ParentTabs({ active }: { active: ParentArea }) {
-  const { listItems = [], events = [], posts = [], session } = useFamily();
+  const { listItems = [], events = [], posts = [], chatMembers = [], messages = [], session } = useFamily();
   const today = todayISO();
   const openLists = listItems.filter((i) => !i.done && i.list !== "wishlist").length;
   const todayCount = occurrences(events, today, today).length + listItems.filter((i) => i.list === "todo" && !i.done && i.due_on === today).length;
   const newPosts = active === "home" ? 0 : unreadPosts(posts, session?.user.id ?? null);
   const tabs: { key: ParentArea; href: string; icon: string; label: string; badge?: number }[] = [
     { key: "home", href: "/", icon: "🏠", label: "Home", badge: newPosts },
+    { key: "chats", href: "/chats", icon: "💬", label: "Chats", badge: unreadChats(chatMembers, messages, session?.user.id ?? null) },
     { key: "money", href: "/money", icon: "💰", label: "Money" },
     { key: "lists", href: "/lists", icon: "📝", label: "Lists", badge: openLists },
     { key: "calendar", href: "/calendar", icon: "📅", label: "Calendar", badge: todayCount },
   ];
 
   return (
-    <nav className="mb-6 grid grid-cols-4 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
+    <nav className="mb-6 grid grid-cols-5 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
       {tabs.map((t) => (
         <Link
           key={t.key}

@@ -93,7 +93,7 @@ export function Wall() {
   );
 }
 
-function Avatar({ userId }: { userId: string | null }) {
+export function Avatar({ userId }: { userId: string | null }) {
   const { members = [], kids = [] } = useFamily();
   const m = members.find((x) => x.user_id === userId);
   const kid = m?.child_id ? kids.find((k) => k.id === m.child_id) : undefined;

@@ -29,6 +29,8 @@ export interface Child {
   emoji: string;
   color: string;
   created_at: string;
+  /** false = parents can't read this kid's chats (needs update 013). */
+  chats_supervised?: boolean;
 }
 
 export interface Schedule {
@@ -192,4 +194,33 @@ export interface PostReaction {
   user_id: string;
   emoji: string;
   created_at: string;
+}
+
+export interface Chat {
+  id: string;
+  family_id: string;
+  name: string | null;
+  is_group: boolean;
+  created_by: string | null;
+  created_at: string;
+  last_message_at: string;
+}
+
+export interface ChatMember {
+  chat_id: string;
+  family_id: string;
+  user_id: string;
+  last_read_at: string;
+  muted: boolean;
+  joined_at: string;
+}
+
+export interface Message {
+  id: string;
+  family_id: string;
+  chat_id: string;
+  author_id: string | null;
+  body: string;
+  created_at: string;
+  notified_at?: string | null;
 }

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { supabase, supabaseConfigured } from "./supabase";
 import { addDays } from "./checklist";
 import { todayISO } from "./format";
-import type { Bucket, BucketMove, CalendarEvent, Child, Family, ListItem, Member, Post, PostComment, PostReaction, Schedule, Task, TaskCheck, Transaction } from "./types";
+import type { Bucket, BucketMove, CalendarEvent, Child, Family, ListItem, Member, Chat, ChatMember, Message, Post, PostComment, PostReaction, Schedule, Task, TaskCheck, Transaction } from "./types";
 
 type Status = "loading" | "not-configured" | "signed-out" | "no-family" | "ready" | "error";
 
@@ -37,6 +37,11 @@ interface FamilyData {
   reactions: PostReaction[];
   /** False until database update 010 has been run. */
   wallReady: boolean;
+  chats: Chat[];
+  chatMembers: ChatMember[];
+  messages: Message[];
+  /** False until database update 013 has been run. */
+  chatsReady: boolean;
 }
 
 interface FamilyContextValue extends Partial<FamilyData> {
@@ -112,7 +117,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
         const since = addDays(todayISO(), -180);
         const doneSince = addDays(todayISO(), -30);
         const wallSince = new Date(Date.now() - 120 * 86400000).toISOString();
-        const [f, m, c, s, t, tk, ck, bk, bm, li, ev, po, pc, pr] = await Promise.all([
+        const [f, m, c, s, t, tk, ck, bk, bm, li, ev, po, pc, pr, ch, cm, ms] = await Promise.all([
           // Kids can't read the family row (it holds the join code), so they get the basics.
           role === "parent"
             ? supabase.from("families").select("*").eq("id", fid).single()
@@ -141,6 +146,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           supabase.from("posts").select("*").eq("family_id", fid).gte("created_at", wallSince).order("created_at", { ascending: false }),
           supabase.from("post_comments").select("*").eq("family_id", fid).gte("created_at", wallSince).order("created_at"),
           supabase.from("post_reactions").select("*").eq("family_id", fid).gte("created_at", wallSince),
+          // Chats: the ones you are in, plus (parents) kids' chats whose switch is on.
+          supabase.from("chats").select("*").eq("family_id", fid).order("last_message_at", { ascending: false }),
+          supabase.from("chat_members").select("*").eq("family_id", fid),
+          supabase.from("messages").select("*").eq("family_id", fid).gte("created_at", wallSince).order("created_at"),
         ]);
         const firstError = [f, m, c, s, t].find((r) => r.error)?.error;
         if (firstError) throw firstError;
@@ -169,6 +178,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           comments: pc.error ? [] : (pc.data as PostComment[]),
           reactions: pr.error ? [] : (pr.data as PostReaction[]),
           wallReady: !po.error,
+          chats: ch.error ? [] : (ch.data as Chat[]),
+          chatMembers: cm.error ? [] : (cm.data as ChatMember[]),
+          messages: ms.error ? [] : (ms.data as Message[]),
+          chatsReady: !ch.error,
         });
         setError(null);
         setStatus("ready");
@@ -203,6 +216,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     const pending: [string, string][] = [
       ...data.posts.map((p) => ["posts", p] as const),
       ...data.comments.map((c) => ["post_comments", c] as const),
+      ...data.messages.map((m) => ["messages", m] as const),
     ]
       .filter(([, r]) => r.notified_at === null && new Date(r.created_at).getTime() > fresh && !nudged.current.has(r.id))
       .map(([table, r]) => [table, r.id]);
@@ -222,7 +236,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       timer.current = setTimeout(() => refresh(false), 300);
     };
     let channel = supabase.channel(`family-${familyId}`);
-    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks", "buckets", "bucket_moves", "list_items", "events", "posts", "post_comments", "post_reactions"]) {
+    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks", "buckets", "bucket_moves", "list_items", "events", "posts", "post_comments", "post_reactions", "chats", "chat_members", "messages"]) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, reload);
     }
     channel.subscribe();
