@@ -173,7 +173,7 @@ const byDoneAt = (a: ListItem, b: ListItem) => (b.done_at ?? "").localeCompare(a
 // ---------- To do --------------------------------------------------------------------
 
 function TodoList(props: ListProps) {
-  const { listItems = [], memberName, session } = useFamily();
+  const { listItems = [], memberName, session, events = [] } = useFamily();
   const [mineOnly, setMineOnly] = useState(false);
   const me = session?.user.id;
   const today = todayISO();
@@ -211,20 +211,23 @@ function TodoList(props: ListProps) {
         <Card>
           {open.map((i) => {
             const due = dueLabel(i.due_on);
-            const who = i.assigned_to ? memberName(i.assigned_to) : null;
+            const who = i.assigned_to ? `👤 ${memberName(i.assigned_to)}` : null;
+            const ev = i.event_id ? events.find((e) => e.id === i.event_id) : undefined;
+            const bits = [due, who, ev ? `📅 ${ev.title}` : null, i.note].filter(Boolean);
             return (
               <Row
                 key={i.id}
                 item={i}
                 {...props}
                 sub={
-                  due || who || i.note ? (
+                  bits.length ? (
                     <>
-                      {due}
-                      {due && who && " · "}
-                      {who && `👤 ${who}`}
-                      {(due || who) && i.note && " · "}
-                      {i.note}
+                      {bits.map((b, n) => (
+                        <span key={n}>
+                          {n > 0 && " · "}
+                          {b}
+                        </span>
+                      ))}
                     </>
                   ) : undefined
                 }
@@ -402,8 +405,10 @@ function WishList(props: ListProps) {
 // ---------- Editing an item --------------------------------------------------------
 
 function ItemForm({ item, onDone }: { item: ListItem; onDone: () => void }) {
-  const { family, members = [], refresh } = useFamily();
+  const { family, members = [], refresh, events = [] } = useFamily();
   const options = useWhoOptions();
+  const linkedEvent = item.event_id ? events.find((e) => e.id === item.event_id) : undefined;
+  const [unlink, setUnlink] = useState(false);
   const [title, setTitle] = useState(item.title);
   const [note, setNote] = useState(item.note ?? "");
   const [quantity, setQuantity] = useState(item.quantity ?? "");
@@ -423,7 +428,7 @@ function ItemForm({ item, onDone }: { item: ListItem; onDone: () => void }) {
     setBusy(true);
     setError(null);
     const values: Partial<ListItem> = { title: title.trim(), note: note.trim() || null };
-    if (item.list === "todo") Object.assign(values, { due_on: due || null, assigned_to: assignee || null });
+    if (item.list === "todo") Object.assign(values, { due_on: due || null, assigned_to: assignee || null }, unlink ? { event_id: null } : {});
     if (item.list === "groceries") values.quantity = quantity.trim() || null;
     if (item.list === "wishlist") Object.assign(values, whoFields(who), { price_cents: price.trim() ? parseAmount(price) : null, url: link || null });
     const { error } = await supabase.from("list_items").update(values).eq("id", item.id);
@@ -451,9 +456,17 @@ function ItemForm({ item, onDone }: { item: ListItem; onDone: () => void }) {
 
       {item.list === "todo" && (
         <>
-          <Field label="Due (optional)">
+          <Field label="Due (optional)" hint="To-dos with a due date also show on the calendar.">
             <input className={input} type="date" value={due} onChange={(e) => setDue(e.target.value)} />
           </Field>
+          {linkedEvent && (
+            <p className="flex items-center justify-between rounded-xl bg-indigo-50 px-3 py-2 text-sm text-indigo-800">
+              <span className="truncate">📅 For: {linkedEvent.title}</span>
+              <button type="button" onClick={() => setUnlink(!unlink)} className="ml-2 shrink-0 text-xs font-semibold underline">
+                {unlink ? "Keep link" : "Unlink"}
+              </button>
+            </p>
+          )}
           <Field label="Who’s doing it">
             <select className={input} value={assignee} onChange={(e) => setAssignee(e.target.value)}>
               <option value="">Anyone</option>

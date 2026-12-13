@@ -104,6 +104,28 @@ export interface ListItem {
   done_by: string | null;
   created_by: string | null;
   created_at: string;
+  event_id?: string | null;
+}
+
+export type Repeat = "none" | "weekly" | "monthly" | "yearly";
+
+export interface CalendarEvent {
+  id: string;
+  family_id: string;
+  title: string;
+  start_date: string;
+  end_date: string | null;
+  /** "HH:MM:SS", family local time. null = all day. */
+  start_time: string | null;
+  end_time: string | null;
+  repeat: Repeat;
+  repeat_until: string | null;
+  location: string | null;
+  note: string | null;
+  child_ids: string[];
+  member_ids: string[];
+  created_by: string | null;
+  created_at: string;
 }
 
 export interface Bucket {

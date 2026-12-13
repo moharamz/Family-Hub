@@ -9,7 +9,7 @@ import type { Child } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
 import { useWeekScore } from "./Checklist";
 import { ChildForm } from "./forms";
-import { ParentTabs } from "./ParentTabs";
+import { ParentTabs, type ParentArea } from "./ParentTabs";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Modal, errorMessage } from "./ui";
 
@@ -71,7 +71,7 @@ export function Dashboard() {
 }
 
 /** Family name, Invite and Sign out, and the Money / Lists switch — on every parent page. */
-export function ParentHeader({ active }: { active: "money" | "lists" }) {
+export function ParentHeader({ active }: { active: ParentArea }) {
   const { family } = useFamily();
   const [inviting, setInviting] = useState(false);
 
