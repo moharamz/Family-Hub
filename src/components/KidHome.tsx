@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useFamily } from "@/lib/family-context";
 import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
@@ -7,10 +8,12 @@ import { BucketsSection } from "./Buckets";
 import { ChecklistSection } from "./Checklist";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Centered } from "./ui";
+import { unreadPosts, Wall } from "./Wall";
 
 /** What a kid sees after signing in: their own money. They can only share it out between buckets. */
 export function KidHome() {
-  const { family, kids = [], myChildId, schedules = [], transactions = [], balanceOf } = useFamily();
+  const { family, kids = [], myChildId, schedules = [], transactions = [], balanceOf, posts = [], session } = useFamily();
+  const [view, setView] = useState<"home" | "money">("home");
   const child = kids.find((c) => c.id === myChildId);
 
   if (!child) {
@@ -45,6 +48,31 @@ export function KidHome() {
         </button>
       </header>
 
+      <nav className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">
+        {(
+          [
+            ["home", "🏠 Home"],
+            ["money", "💰 My money"],
+          ] as const
+        ).map(([key, label]) => {
+          const badge = key === "home" && view !== "home" ? unreadPosts(posts, session?.user.id ?? null) : 0;
+          return (
+            <button
+              key={key}
+              onClick={() => setView(key)}
+              className={`rounded-xl py-2.5 text-sm font-semibold transition ${view === key ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              {label}
+              {!!badge && <span className="ml-1.5 rounded-full bg-indigo-100 px-1.5 text-xs text-indigo-700">{badge}</span>}
+            </button>
+          );
+        })}
+      </nav>
+
+      {view === "home" ? (
+        <Wall />
+      ) : (
+        <>
       <section className={`rounded-3xl bg-gradient-to-br ${colors.card} p-6 text-white shadow-lg`}>
         <div className="flex items-center gap-3">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/25 text-4xl">{child.emoji}</span>
@@ -97,6 +125,8 @@ export function KidHome() {
           </ul>
         )}
       </section>
+        </>
+      )}
     </main>
   );
 }

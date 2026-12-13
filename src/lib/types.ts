@@ -148,3 +148,46 @@ export interface BucketMove {
   created_by: string | null;
   created_at: string;
 }
+
+export type PostKind = "message" | "win";
+
+/** Details for automatic wins, filled in by the database. */
+export interface WinMeta {
+  type: "checklist" | "bucket" | "payday";
+  name?: string;
+  child_emoji?: string;
+  week?: string;
+  tasks?: number;
+  amount_cents?: number;
+  bucket?: string;
+  emoji?: string;
+  pct?: number;
+}
+
+export interface Post {
+  id: string;
+  family_id: string;
+  kind: PostKind;
+  author_id: string | null;
+  body: string | null;
+  child_id: string | null;
+  meta: WinMeta | null;
+  created_at: string;
+}
+
+export interface PostComment {
+  id: string;
+  family_id: string;
+  post_id: string;
+  author_id: string | null;
+  body: string;
+  created_at: string;
+}
+
+export interface PostReaction {
+  family_id: string;
+  post_id: string;
+  user_id: string;
+  emoji: string;
+  created_at: string;
+}

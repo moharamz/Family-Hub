@@ -1,10 +1,10 @@
 import { AppGate } from "@/components/AppGate";
-import { Dashboard } from "@/components/Dashboard";
+import { HomePage } from "@/components/HomePage";
 
 export default function Home() {
   return (
     <AppGate>
-      <Dashboard />
+      <HomePage />
     </AppGate>
   );
 }

@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "FamOps",
     short_name: "FamOps",
-    description: "Family operations: pocket money, lists and the family calendar.",
+    description: "Family operations: the family wall, pocket money, lists and the family calendar.",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

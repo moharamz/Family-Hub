@@ -52,7 +52,7 @@ export function AuthScreen() {
         <div className="mb-8 text-center">
           <div className="mb-3 text-5xl">🏡</div>
           <h1 className="text-3xl font-bold text-slate-900">FamOps</h1>
-          <p className="mt-1 text-slate-500">Family operations: money, lists and calendar.</p>
+          <p className="mt-1 text-slate-500">Family operations: messages, money, lists and calendar.</p>
         </div>
 
         <form onSubmit={submit} className="space-y-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-100">

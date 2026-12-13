@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "FamOps",
-  description: "Family operations: pocket money, lists and the family calendar.",
+  description: "Family operations: the family wall, pocket money, lists and the family calendar.",
   appleWebApp: { capable: true, title: "FamOps", statusBarStyle: "default" },
 };
 

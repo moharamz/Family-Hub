@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { supabase, supabaseConfigured } from "./supabase";
 import { addDays } from "./checklist";
 import { todayISO } from "./format";
-import type { Bucket, BucketMove, CalendarEvent, Child, Family, ListItem, Member, Schedule, Task, TaskCheck, Transaction } from "./types";
+import type { Bucket, BucketMove, CalendarEvent, Child, Family, ListItem, Member, Post, PostComment, PostReaction, Schedule, Task, TaskCheck, Transaction } from "./types";
 
 type Status = "loading" | "not-configured" | "signed-out" | "no-family" | "ready" | "error";
 
@@ -32,6 +32,11 @@ interface FamilyData {
   events: CalendarEvent[];
   /** False until database update 009 has been run. */
   calendarReady: boolean;
+  posts: Post[];
+  comments: PostComment[];
+  reactions: PostReaction[];
+  /** False until database update 010 has been run. */
+  wallReady: boolean;
 }
 
 interface FamilyContextValue extends Partial<FamilyData> {
@@ -106,7 +111,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
 
         const since = addDays(todayISO(), -180);
         const doneSince = addDays(todayISO(), -30);
-        const [f, m, c, s, t, tk, ck, bk, bm, li, ev] = await Promise.all([
+        const wallSince = new Date(Date.now() - 120 * 86400000).toISOString();
+        const [f, m, c, s, t, tk, ck, bk, bm, li, ev, po, pc, pr] = await Promise.all([
           // Kids can't read the family row (it holds the join code), so they get the basics.
           role === "parent"
             ? supabase.from("families").select("*").eq("id", fid).single()
@@ -131,6 +137,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           role === "parent"
             ? supabase.from("events").select("*").eq("family_id", fid).order("start_date")
             : Promise.resolve({ data: [], error: null }),
+          // The family wall: everyone, kids included. Last 4 months.
+          supabase.from("posts").select("*").eq("family_id", fid).gte("created_at", wallSince).order("created_at", { ascending: false }),
+          supabase.from("post_comments").select("*").eq("family_id", fid).gte("created_at", wallSince).order("created_at"),
+          supabase.from("post_reactions").select("*").eq("family_id", fid).gte("created_at", wallSince),
         ]);
         const firstError = [f, m, c, s, t].find((r) => r.error)?.error;
         if (firstError) throw firstError;
@@ -155,6 +165,10 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           listsReady: !li.error,
           events: ev.error ? [] : (ev.data as CalendarEvent[]),
           calendarReady: !ev.error,
+          posts: po.error ? [] : (po.data as Post[]),
+          comments: pc.error ? [] : (pc.data as PostComment[]),
+          reactions: pr.error ? [] : (pr.data as PostReaction[]),
+          wallReady: !po.error,
         });
         setError(null);
         setStatus("ready");
@@ -189,7 +203,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       timer.current = setTimeout(() => refresh(false), 300);
     };
     let channel = supabase.channel(`family-${familyId}`);
-    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks", "buckets", "bucket_moves", "list_items", "events"]) {
+    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks", "buckets", "bucket_moves", "list_items", "events", "posts", "post_comments", "post_reactions"]) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, reload);
     }
     channel.subscribe();

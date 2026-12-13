@@ -28,7 +28,7 @@ export function ChildDetail() {
       <Centered>
         <div className="text-center">
           <p className="mb-4 text-slate-600">This child couldn’t be found.</p>
-          <Link href="/" className={btn.primary}>
+          <Link href="/money" className={btn.primary}>
             Back home
           </Link>
         </div>
@@ -73,14 +73,14 @@ export function ChildDetail() {
     }
     const { error } = await supabase.from("children").delete().eq("id", child.id);
     if (error) return setError(errorMessage(error));
-    router.push("/");
+    router.push("/money");
     await refresh();
   };
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6">
       <div className="mb-4 flex items-center justify-between">
-        <Link href="/" className={btn.ghost}>
+        <Link href="/money" className={btn.ghost}>
           ← Home
         </Link>
         <button onClick={() => setEditing(true)} className={btn.ghost}>

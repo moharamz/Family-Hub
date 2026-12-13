@@ -18,4 +18,4 @@ Ideas we like but haven't built yet. Pick any of these up later.
 - **Kids see their own events** — events tagged for a child show on that child's screen (read-only).
 - **Calendar reminders** — a nudge before appointments (needs push notifications).
 - **Special events** — birthdays and occasions, linked to wish lists.
-- **Family feed** — a social-style timeline of what's happening (wins, photos, milestones).
+- **Wall extras** — photos (Supabase Storage, 1 GB free), more automatic wins (savings goals reached, birthdays from the calendar), pin a post.
