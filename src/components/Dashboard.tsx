@@ -7,6 +7,7 @@ import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/fo
 import { supabase } from "@/lib/supabase";
 import type { Child } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
+import { useWeekScore } from "./Checklist";
 import { ChildForm } from "./forms";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Modal, errorMessage } from "./ui";
@@ -88,6 +89,7 @@ export function Dashboard() {
 function ChildCard({ child }: { child: Child }) {
   const { family, balanceOf, schedules = [] } = useFamily();
   const balance = balanceOf(child.id);
+  const week = useWeekScore(child);
   const colors = CHILD_COLORS[child.color] ?? CHILD_COLORS.sky;
   const active = schedules.filter((s) => s.child_id === child.id && s.active);
   const next = [...active].sort((a, b) => a.next_run.localeCompare(b.next_run))[0];
@@ -109,9 +111,22 @@ function ChildCard({ child }: { child: Child }) {
         <p className="mt-1 min-h-5 text-xs text-white/85">
           {balance < 0 && <span className="mr-2 rounded-full bg-black/20 px-2 py-0.5 font-semibold">In debt</span>}
           {next
-            ? `${formatMoney(next.amount_cents, family!.currency)} ${FREQUENCY_LABEL[next.frequency]} · next ${formatDate(next.next_run)}`
+            ? `${next.uses_checklist ? "Up to " : ""}${formatMoney(next.amount_cents, family!.currency)} ${FREQUENCY_LABEL[next.frequency]} · next ${formatDate(next.next_run)}`
             : "No scheduled pocket money"}
         </p>
+        {week.hasTasks && (
+          <div className="mt-3">
+            <div className="flex justify-between text-xs font-semibold opacity-90">
+              <span>✓ Checklist this week</span>
+              <span>
+                {week.done}/{week.expected} · {Math.round(week.ratio * 100)}%
+              </span>
+            </div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-black/15">
+              <div className="h-full rounded-full bg-white/90" style={{ width: `${Math.round(week.ratio * 100)}%` }} />
+            </div>
+          </div>
+        )}
       </Link>
       <div className="mt-4">
         <ChildActions child={child} />

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useFamily } from "@/lib/family-context";
-import { CHILD_COLORS, CHILD_EMOJIS, FREQUENCY_LABEL, formatMoney, parseAmount, todayISO } from "@/lib/format";
+import { addDays } from "@/lib/checklist";
+import { CHILD_COLORS, CHILD_EMOJIS, FREQUENCY_LABEL, formatDate, formatMoney, parseAmount, todayISO } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import type { Child, Frequency } from "@/lib/types";
 import { btn, ErrorText, Field, input, errorMessage } from "./ui";
@@ -96,19 +97,24 @@ export function MoneyForm({ child, kind, onDone }: { child: Child; kind: "topup"
 
 /** Recurring pocket money. */
 export function ScheduleForm({ child, onDone }: { child: Child; onDone: () => void }) {
-  const { family, refresh } = useFamily();
+  const { family, refresh, checklistReady, schedules = [] } = useFamily();
   const [amount, setAmount] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("weekly");
   const [start, setStart] = useState(todayISO());
   const [note, setNote] = useState("Pocket money");
+  const [checklist, setChecklist] = useState(Boolean(checklistReady));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currency = family!.currency;
   const cents = parseAmount(amount);
+  const linked = checklist && frequency === "weekly";
+  const firstPay = linked ? addDays(start, 7) : start;
+  const alreadyLinked = schedules.some((s) => s.child_id === child.id && s.active && s.uses_checklist);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!cents) return setError("Please enter an amount, e.g. 5 or 2.50");
+    if (linked && alreadyLinked) return setError(`${child.name} already has checklist pocket money. Pause or delete it first.`);
     setBusy(true);
     setError(null);
     const { error } = await supabase.from("schedules").insert({
@@ -117,7 +123,10 @@ export function ScheduleForm({ child, onDone }: { child: Child; onDone: () => vo
       amount_cents: cents,
       frequency,
       start_date: start,
-      next_run: start,
+      // Checklist pocket money pays at the END of each week, for that week.
+      next_run: firstPay,
+      runs_done: linked ? 1 : 0,
+      ...(checklistReady ? { uses_checklist: linked } : {}),
       note: note.trim() || null,
     });
     if (error) {
@@ -150,7 +159,20 @@ export function ScheduleForm({ child, onDone }: { child: Child; onDone: () => vo
           ))}
         </div>
       </Field>
-      <Field label="First payment" hint="Later payments follow on the same weekday / day of the month.">
+      {checklistReady && frequency === "weekly" && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-indigo-50 p-3">
+          <input type="checkbox" className="mt-1 h-5 w-5 accent-indigo-600" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} />
+          <span className="text-sm text-slate-700">
+            <b>Based on the checklist</b>
+            <br />
+            The amount is for 100% of tasks done. Each week {child.name} gets that share of it.
+          </span>
+        </label>
+      )}
+      <Field
+        label={linked ? "Week starts" : "First payment"}
+        hint={linked ? "Paid at the end of each week, on this weekday." : "Later payments follow on the same weekday / day of the month."}
+      >
         <input className={input} type="date" min={todayISO()} required value={start} onChange={(e) => setStart(e.target.value)} />
       </Field>
       <Field label="Label">
@@ -159,7 +181,17 @@ export function ScheduleForm({ child, onDone }: { child: Child; onDone: () => vo
 
       {cents && (
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-          {child.name} will get <b>{formatMoney(cents, currency)}</b> {FREQUENCY_LABEL[frequency]}.
+          {linked ? (
+            <>
+              Up to <b>{formatMoney(cents, currency)}</b> every week, depending on tasks done. First pay day: <b>{formatDate(firstPay)}</b>.
+              <br />
+              e.g. 80% done → {formatMoney(Math.round(cents * 0.8), currency)}
+            </>
+          ) : (
+            <>
+              {child.name} will get <b>{formatMoney(cents, currency)}</b> {FREQUENCY_LABEL[frequency]}.
+            </>
+          )}
         </p>
       )}
 

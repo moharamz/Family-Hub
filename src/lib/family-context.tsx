@@ -3,7 +3,9 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabase, supabaseConfigured } from "./supabase";
-import type { Child, Family, Member, Schedule, Transaction } from "./types";
+import { addDays } from "./checklist";
+import { todayISO } from "./format";
+import type { Child, Family, Member, Schedule, Task, TaskCheck, Transaction } from "./types";
 
 type Status = "loading" | "not-configured" | "signed-out" | "no-family" | "ready" | "error";
 
@@ -16,6 +18,10 @@ interface FamilyData {
   kids: Child[];
   schedules: Schedule[];
   transactions: Transaction[];
+  tasks: Task[];
+  checks: TaskCheck[];
+  /** False until database update 004 has been run. */
+  checklistReady: boolean;
 }
 
 interface FamilyContextValue extends Partial<FamilyData> {
@@ -88,7 +94,8 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           if (payErr) console.warn("Could not process schedules:", payErr.message);
         }
 
-        const [f, m, c, s, t] = await Promise.all([
+        const since = addDays(todayISO(), -180);
+        const [f, m, c, s, t, tk, ck] = await Promise.all([
           // Kids can't read the family row (it holds the join code), so they get the basics.
           role === "parent"
             ? supabase.from("families").select("*").eq("id", fid).single()
@@ -102,9 +109,13 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
             .eq("family_id", fid)
             .order("occurred_on", { ascending: false })
             .order("created_at", { ascending: false }),
+          supabase.from("tasks").select("*").eq("family_id", fid).order("created_at"),
+          supabase.from("task_checks").select("*").eq("family_id", fid).gte("on_date", since),
         ]);
         const firstError = [f, m, c, s, t].find((r) => r.error)?.error;
         if (firstError) throw firstError;
+        // Checklists are optional: before database update 004 the tables don't exist yet.
+        if (tk.error) console.warn("Checklist not available:", tk.error.message);
 
         setData({
           role,
@@ -114,6 +125,9 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
           kids: c.data as Child[],
           schedules: s.data as Schedule[],
           transactions: t.data as Transaction[],
+          tasks: tk.error ? [] : (tk.data as Task[]),
+          checks: ck.error ? [] : (ck.data as TaskCheck[]),
+          checklistReady: !tk.error,
         });
         setError(null);
         setStatus("ready");
@@ -148,7 +162,7 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
       timer.current = setTimeout(() => refresh(false), 300);
     };
     let channel = supabase.channel(`family-${familyId}`);
-    for (const table of ["transactions", "children", "schedules", "family_members", "families"]) {
+    for (const table of ["transactions", "children", "schedules", "family_members", "families", "tasks", "task_checks"]) {
       channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, reload);
     }
     channel.subscribe();

@@ -41,6 +41,31 @@ export interface Schedule {
   active: boolean;
   note: string | null;
   created_by: string | null;
+  uses_checklist?: boolean;
+}
+
+export type TaskCategory = "homework" | "chores" | "behaviour" | "other";
+
+export interface Task {
+  id: string;
+  family_id: string;
+  child_id: string;
+  title: string;
+  category: TaskCategory;
+  /** 0 = Sunday … 6 = Saturday. null = once a week (any day). */
+  days: number[] | null;
+  starts_on: string;
+  archived_on: string | null;
+  created_at: string;
+}
+
+export interface TaskCheck {
+  id: string;
+  family_id: string;
+  child_id: string;
+  task_id: string;
+  on_date: string;
+  checked_by: string | null;
 }
 
 export interface Transaction {

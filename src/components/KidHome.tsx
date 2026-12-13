@@ -3,6 +3,7 @@
 import { useFamily } from "@/lib/family-context";
 import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
+import { ChecklistSection } from "./Checklist";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Centered } from "./ui";
 
@@ -56,6 +57,8 @@ export function KidHome() {
         )}
       </section>
 
+      <ChecklistSection child={child} readOnly />
+
       <section className="mt-8">
         <h2 className="mb-2 text-lg font-bold text-slate-900">Pocket money coming</h2>
         {active.length === 0 ? (
@@ -67,8 +70,10 @@ export function KidHome() {
                 <span className="text-2xl">📅</span>
                 <div>
                   <p className="font-semibold text-slate-900">
+                    {s.uses_checklist ? "Up to " : ""}
                     {formatMoney(s.amount_cents, currency)} {FREQUENCY_LABEL[s.frequency]}
                   </p>
+                  {s.uses_checklist && <p className="text-xs text-indigo-600">Depends on your checklist</p>}
                   <p className="text-sm text-slate-500">Next: {formatDate(s.next_run)}</p>
                 </div>
               </li>

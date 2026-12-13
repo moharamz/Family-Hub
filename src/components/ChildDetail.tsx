@@ -8,6 +8,7 @@ import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/fo
 import { supabase } from "@/lib/supabase";
 import type { Schedule, Transaction } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
+import { ChecklistSection } from "./Checklist";
 import { ChildForm } from "./forms";
 import { callKidLogin, KidLoginSection } from "./KidLogin";
 import { TransactionRow } from "./TransactionRow";
@@ -105,6 +106,8 @@ export function ChildDetail() {
 
       {error && <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
 
+      <ChecklistSection child={child} />
+
       <section className="mt-8">
         <h2 className="mb-2 text-lg font-bold text-slate-900">Scheduled pocket money</h2>
         {childSchedules.length === 0 ? (
@@ -118,8 +121,10 @@ export function ChildDetail() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-lg text-indigo-700">↻</div>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-slate-900">
+                    {s.uses_checklist ? "Up to " : ""}
                     {formatMoney(s.amount_cents, currency)} {FREQUENCY_LABEL[s.frequency]}
                   </p>
+                  {s.uses_checklist && <p className="text-xs font-medium text-indigo-600">✓ Based on the checklist</p>}
                   <p className="text-xs text-slate-500">
                     {s.note || "Pocket money"} · {s.active ? `next ${formatDate(s.next_run)}` : "Paused"}
                   </p>
