@@ -97,7 +97,7 @@ export function Chats() {
       {role === "parent" && watched.length > 0 && (
         <section>
           <h2 className="text-lg font-bold text-slate-900">Kids’ chats</h2>
-          <p className="mb-2 text-sm text-slate-500">You can read these because the kid’s privacy switch is set to “parents can read”.</p>
+          <p className="mb-2 text-sm text-slate-500">You can read these because every kid in them has “parents can read” switched on.</p>
           <ChatList chats={watched} onOpen={setOpenId} readOnly />
         </section>
       )}
@@ -378,7 +378,7 @@ function PrivacySwitches() {
   return (
     <section>
       <h2 className="text-lg font-bold text-slate-900">Kids’ chat privacy</h2>
-      <p className="mb-2 text-sm text-slate-500">When on, parents can read that kid’s chats. Kids can see which way it’s set.</p>
+      <p className="mb-2 text-sm text-slate-500">When on, parents can read that kid’s chats. A chat with more than one kid is only readable if every kid in it has their switch on. Kids can see which way it’s set.</p>
       <ul className="divide-y divide-slate-100 rounded-3xl bg-white shadow-sm ring-1 ring-slate-100">
         {kids.map((k) => {
           const on = k.chats_supervised !== false;
