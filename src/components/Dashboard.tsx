@@ -79,7 +79,7 @@ export function ParentHeader({ active }: { active: ParentArea }) {
     <>
       <header className="mb-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-slate-500">Family Hub</p>
+          <p className="text-sm text-slate-500">FamOps</p>
           <h1 className="truncate text-2xl font-bold text-slate-900">{family!.name}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">

@@ -1,4 +1,4 @@
-# Family Hub
+# FamOps
 
 A shared family app. Version 1: pocket money tracking for the kids, shared between parents.
 

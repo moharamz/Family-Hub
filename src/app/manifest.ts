@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Family Hub",
-    short_name: "Family Hub",
-    description: "Pocket money and more, shared by the whole family.",
+    name: "FamOps",
+    short_name: "FamOps",
+    description: "Family operations: pocket money, lists and the family calendar.",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

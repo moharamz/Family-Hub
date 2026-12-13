@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Family Hub",
-  description: "Pocket money and more, shared by the whole family.",
-  appleWebApp: { capable: true, title: "Family Hub", statusBarStyle: "default" },
+  title: "FamOps",
+  description: "Family operations: pocket money, lists and the family calendar.",
+  appleWebApp: { capable: true, title: "FamOps", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
