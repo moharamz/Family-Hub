@@ -1,0 +1,24 @@
+# Family Hub — parking lot
+
+Ideas we like but haven't built yet. Pick any of these up later.
+
+## Kids
+
+- **Kids' own wish lists** — kids add wishes from their screen. Parents see and manage them; kids never see what parents add for them (gift secrets stay safe).
+- **Auto-split pocket money into buckets** — e.g. 10% straight to Charity, 20% to Savings, kids share out the rest themselves.
+- **Savings goals** — a target on a bucket (e.g. "New bike, CA$120") with a progress bar.
+- **Kids ask for a purchase** — a kid requests money out of a bucket; a parent approves or declines.
+
+## Money
+
+- **Pay exactly on time** — switch on `supabase/cron.sql` so pocket money is paid on the day even if nobody opens the app.
+
+## Lists
+
+- **Sign out / Invite on the Lists page** — currently only on the Money screen.
+
+## Family app (the bigger vision)
+
+- **Shared family calendar** — events, appointments, school dates.
+- **Special events** — birthdays and occasions, linked to wish lists.
+- **Family feed** — a social-style timeline of what's happening (wins, photos, milestones).
