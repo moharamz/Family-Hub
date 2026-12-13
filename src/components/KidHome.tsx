@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useFamily } from "@/lib/family-context";
 import { CHILD_COLORS, FREQUENCY_LABEL, formatDate, formatMoney } from "@/lib/format";
-import { supabase } from "@/lib/supabase";
 import { BucketsSection } from "./Buckets";
 import { ChecklistSection } from "./Checklist";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Centered } from "./ui";
 import { unreadPosts, Wall } from "./Wall";
+import { PushToggle } from "./PushToggle";
+import { signOutHere } from "@/lib/push";
 
 /** What a kid sees after signing in: their own money. They can only share it out between buckets. */
 export function KidHome() {
@@ -21,7 +22,7 @@ export function KidHome() {
       <Centered>
         <div className="space-y-4 text-center">
           <p className="text-slate-600">Your account isn’t linked to anyone yet. Ask a parent to check.</p>
-          <button onClick={() => supabase.auth.signOut({ scope: "local" })} className={btn.secondary}>
+          <button onClick={signOutHere} className={btn.secondary}>
             Sign out
           </button>
         </div>
@@ -43,9 +44,12 @@ export function KidHome() {
           <p className="text-sm text-slate-500">{family!.name}</p>
           <h1 className="text-2xl font-bold text-slate-900">Hi {child.name}! 👋</h1>
         </div>
-        <button onClick={() => supabase.auth.signOut({ scope: "local" })} className={btn.ghost}>
+        <div className="flex items-center gap-1">
+          <PushToggle />
+          <button onClick={signOutHere} className={btn.ghost}>
           Sign out
         </button>
+        </div>
       </header>
 
       <nav className="mb-6 grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100">

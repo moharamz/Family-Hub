@@ -9,6 +9,8 @@ import type { Child } from "@/lib/types";
 import { ChildActions } from "./ChildActions";
 import { useWeekScore } from "./Checklist";
 import { ChildForm } from "./forms";
+import { signOutHere } from "@/lib/push";
+import { PushToggle } from "./PushToggle";
 import { ParentTabs, type ParentArea } from "./ParentTabs";
 import { TransactionRow } from "./TransactionRow";
 import { btn, Modal, errorMessage } from "./ui";
@@ -83,10 +85,11 @@ export function ParentHeader({ active }: { active: ParentArea }) {
           <h1 className="truncate text-2xl font-bold text-slate-900">{family!.name}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <PushToggle />
           <button onClick={() => setInviting(true)} className={`${btn.secondary} py-2 text-sm`}>
             👥 Family
           </button>
-          <button onClick={() => supabase.auth.signOut({ scope: "local" })} className={btn.ghost}>
+          <button onClick={signOutHere} className={btn.ghost}>
             Sign out
           </button>
         </div>

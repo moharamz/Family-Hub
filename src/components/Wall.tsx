@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useFamily } from "@/lib/family-context";
-import { formatMoney } from "@/lib/format";
+import { winText } from "@/lib/wall-text";
 import { supabase } from "@/lib/supabase";
 import type { Post, PostComment, PostReaction } from "@/lib/types";
 import { btn, ErrorText, errorMessage, input } from "./ui";
@@ -152,19 +152,6 @@ function Composer({ onError }: { onError: (e: string | null) => void }) {
   );
 }
 
-function winText(p: Post, currency: string): { icon: string; text: string } {
-  const m = p.meta ?? { type: "checklist" };
-  const who = m.name ?? "Someone";
-  switch (m.type) {
-    case "checklist":
-      return { icon: "✅", text: `${who} ticked off every task this week${m.tasks ? ` (${m.tasks} of ${m.tasks})` : ""}! Amazing work!` };
-    case "bucket":
-      return { icon: m.emoji ?? "🫙", text: `${who} put ${formatMoney(m.amount_cents ?? 0, currency)} into ${m.bucket ?? "a bucket"}.` };
-    case "payday":
-      return { icon: "💰", text: `${who} earned ${formatMoney(m.amount_cents ?? 0, currency)} pocket money with ${m.pct ?? 0}% of the checklist done!` };
-  }
-}
-
 function PostCard({
   post,
   me,
@@ -183,7 +170,7 @@ function PostCard({
   const { family, memberName } = useFamily();
   const [showComments, setShowComments] = useState(comments.length > 0 && comments.length <= 2);
   const canDelete = isParent || (post.author_id !== null && post.author_id === me);
-  const win = post.kind === "win" ? winText(post, family!.currency) : null;
+  const win = post.kind === "win" ? winText(post.meta, family!.currency) : null;
 
   function remove() {
     if (!confirm("Delete this post?")) return;
