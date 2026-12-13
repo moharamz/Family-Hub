@@ -5,7 +5,7 @@ import { useFamily } from "@/lib/family-context";
 import { formatDate, formatMoney, parseAmount, todayISO } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import type { ListItem, ListKind } from "@/lib/types";
-import { ParentTabs } from "./ParentTabs";
+import { ParentHeader } from "./Dashboard";
 import { btn, ErrorText, Field, input, Modal, errorMessage } from "./ui";
 
 const LISTS: Record<ListKind, { icon: string; label: string; placeholder: string }> = {
@@ -21,7 +21,7 @@ const whoOf = (i: ListItem): Who =>
   i.for_child ? { kind: "child", id: i.for_child } : i.for_member ? { kind: "member", id: i.for_member } : { kind: "family", id: null };
 
 export function Lists() {
-  const { family, listItems = [], listsReady, refresh, session } = useFamily();
+  const { listItems = [], listsReady, refresh, session } = useFamily();
   const [tab, setTab] = useState<ListKind>("todo");
   const [editing, setEditing] = useState<ListItem | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +41,7 @@ export function Lists() {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6">
-      <header className="mb-4">
-        <p className="text-sm text-slate-500">Family Hub</p>
-        <h1 className="truncate text-2xl font-bold text-slate-900">{family!.name}</h1>
-      </header>
-      <ParentTabs active="lists" />
+      <ParentHeader active="lists" />
 
       {!listsReady ? (
         <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">

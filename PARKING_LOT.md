@@ -13,10 +13,6 @@ Ideas we like but haven't built yet. Pick any of these up later.
 
 - **Pay exactly on time** — switch on `supabase/cron.sql` so pocket money is paid on the day even if nobody opens the app.
 
-## Lists
-
-- **Sign out / Invite on the Lists page** — currently only on the Money screen.
-
 ## Family app (the bigger vision)
 
 - **Shared family calendar** — events, appointments, school dates.

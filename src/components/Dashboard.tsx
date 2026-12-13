@@ -14,28 +14,13 @@ import { TransactionRow } from "./TransactionRow";
 import { btn, Modal, errorMessage } from "./ui";
 
 export function Dashboard() {
-  const { family, kids = [], transactions = [], members = [] } = useFamily();
+  const { kids = [], transactions = [], members = [] } = useFamily();
   const [adding, setAdding] = useState(false);
-  const [inviting, setInviting] = useState(false);
   const childById = new Map(kids.map((c) => [c.id, c]));
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-6">
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm text-slate-500">Family Hub</p>
-          <h1 className="truncate text-2xl font-bold text-slate-900">{family!.name}</h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button onClick={() => setInviting(true)} className={`${btn.secondary} py-2 text-sm`}>
-            👥 Invite
-          </button>
-          <button onClick={() => supabase.auth.signOut({ scope: "local" })} className={btn.ghost}>
-            Sign out
-          </button>
-        </div>
-      </header>
-      <ParentTabs active="money" />
+      <ParentHeader active="money" />
 
       <section className="mb-2 flex items-center justify-between">
         <h2 className="text-lg font-bold text-slate-900">Pocket money</h2>
@@ -81,10 +66,36 @@ export function Dashboard() {
       <Modal open={adding} title="Add a child" onClose={() => setAdding(false)}>
         <ChildForm onDone={() => setAdding(false)} />
       </Modal>
+    </main>
+  );
+}
+
+/** Family name, Invite and Sign out, and the Money / Lists switch — on every parent page. */
+export function ParentHeader({ active }: { active: "money" | "lists" }) {
+  const { family } = useFamily();
+  const [inviting, setInviting] = useState(false);
+
+  return (
+    <>
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-slate-500">Family Hub</p>
+          <h1 className="truncate text-2xl font-bold text-slate-900">{family!.name}</h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={() => setInviting(true)} className={`${btn.secondary} py-2 text-sm`}>
+            👥 Invite
+          </button>
+          <button onClick={() => supabase.auth.signOut({ scope: "local" })} className={btn.ghost}>
+            Sign out
+          </button>
+        </div>
+      </header>
+      <ParentTabs active={active} />
       <Modal open={inviting} title="Invite your partner" onClose={() => setInviting(false)}>
         <InvitePanel />
       </Modal>
-    </main>
+    </>
   );
 }
 
