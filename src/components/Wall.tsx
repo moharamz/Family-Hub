@@ -247,7 +247,17 @@ function Reactions({
     );
   }
 
+  // "You" first, then everyone else, for each emoji that has reactions.
+  const byEmoji = REACTIONS.map((emoji) => {
+    const people = reactions
+      .filter((r) => r.emoji === emoji)
+      .sort((a, b) => Number(b.user_id === me) - Number(a.user_id === me) || a.created_at.localeCompare(b.created_at))
+      .map((r) => memberName(r.user_id));
+    return { emoji, people };
+  }).filter((x) => x.people.length > 0);
+
   return (
+    <>
     <div className="mt-3 flex flex-wrap gap-1.5">
       {REACTIONS.map((emoji) => {
         const who = reactions.filter((r) => r.emoji === emoji);
@@ -269,6 +279,18 @@ function Reactions({
         );
       })}
     </div>
+    {byEmoji.length > 0 && (
+      <p className="mt-2 text-xs leading-5 text-slate-500">
+        {byEmoji.map(({ emoji, people }, i) => (
+          <span key={emoji}>
+            {i > 0 && <span className="mx-1.5 text-slate-300">·</span>}
+            <span className="mr-0.5">{emoji}</span>
+            {people.join(", ")}
+          </span>
+        ))}
+      </p>
+    )}
+    </>
   );
 }
 
