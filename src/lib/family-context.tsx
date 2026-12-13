@@ -193,6 +193,25 @@ export function FamilyProvider({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [userId, refresh]);
 
+  // Phone alerts: the database pings the server for each new post/comment, but
+  // that ping can fail. Any device that sees one still unsent nudges the server
+  // (the server only ever sends each one once, and only while it is fresh).
+  const nudged = useRef(new Set<string>());
+  useEffect(() => {
+    if (!data) return;
+    const fresh = Date.now() - 9 * 60 * 1000;
+    const pending: [string, string][] = [
+      ...data.posts.map((p) => ["posts", p] as const),
+      ...data.comments.map((c) => ["post_comments", c] as const),
+    ]
+      .filter(([, r]) => r.notified_at === null && new Date(r.created_at).getTime() > fresh && !nudged.current.has(r.id))
+      .map(([table, r]) => [table, r.id]);
+    for (const [table, id] of pending) {
+      nudged.current.add(id);
+      fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table, id }) }).catch(() => {});
+    }
+  }, [data]);
+
   // 3. Live updates: when the other parent changes something, reload.
   const familyId = data?.family.id;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

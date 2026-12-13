@@ -173,6 +173,7 @@ export interface Post {
   child_id: string | null;
   meta: WinMeta | null;
   created_at: string;
+  notified_at?: string | null;
 }
 
 export interface PostComment {
@@ -182,6 +183,7 @@ export interface PostComment {
   author_id: string | null;
   body: string;
   created_at: string;
+  notified_at?: string | null;
 }
 
 export interface PostReaction {
