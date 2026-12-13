@@ -11,6 +11,11 @@ export const REACTIONS = ["❤️", "👍", "😂", "🎉", "😮", "🙏"];
 const QUICK_EMOJIS = ["😀", "😂", "😍", "🥳", "👍", "❤️", "🎉", "🙏", "😢", "😮", "🔥", "⭐", "🏆", "🍕", "⚽", "🎮"];
 const SEEN_KEY = "famops-wall-seen";
 
+/** Ask the server to send phone alerts now (the database also asks; each is only sent once). */
+function pingAlerts(table: "posts" | "post_comments", id: string) {
+  fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ table, id }), keepalive: true }).catch(() => {});
+}
+
 /** When this person last looked at the wall (for the "new posts" badge). */
 export function wallSeenAt(): string {
   if (typeof window === "undefined") return new Date().toISOString();
@@ -113,9 +118,10 @@ function Composer({ onError }: { onError: (e: string | null) => void }) {
     if (!body) return;
     setBusy(true);
     onError(null);
-    const { error } = await supabase.from("posts").insert({ family_id: family!.id, body });
+    const { data, error } = await supabase.from("posts").insert({ family_id: family!.id, body }).select("id").single();
     setBusy(false);
     if (error) return onError(errorMessage(error));
+    pingAlerts("posts", data.id);
     setText("");
     setShowEmojis(false);
     await refresh();
@@ -287,7 +293,17 @@ function Comments({
     const body = text.trim();
     if (!body) return;
     setText("");
-    await run(supabase.from("post_comments").insert({ family_id: post.family_id, post_id: post.id, body }));
+    await run(
+      supabase
+        .from("post_comments")
+        .insert({ family_id: post.family_id, post_id: post.id, body })
+        .select("id")
+        .single()
+        .then((r) => {
+          if (r.data) pingAlerts("post_comments", r.data.id);
+          return r;
+        }),
+    );
   }
 
   return (
