@@ -7,6 +7,7 @@ import { useFamily } from "@/lib/family-context";
 import { formatDate, todayISO } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import type { CalendarEvent, ListItem, Repeat } from "@/lib/types";
+import { CalendarFeed } from "./CalendarFeed";
 import { ParentHeader } from "./Dashboard";
 import { btn, ErrorText, Field, input, Modal, errorMessage } from "./ui";
 
@@ -18,6 +19,7 @@ export function Calendar() {
   const [month, setMonth] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) }));
   const [selected, setSelected] = useState(today);
   const [editing, setEditing] = useState<Editing>(null);
+  const [sharing, setSharing] = useState(false);
 
   const grid = monthGrid(month.y, month.m);
   const occ = occurrences(events, grid[0], grid[41]);
@@ -138,8 +140,16 @@ export function Calendar() {
               </ul>
             )}
           </section>
+
+          <button onClick={() => setSharing(true)} className={`${btn.secondary} mt-6 w-full text-sm`}>
+            🔗 Show in Google Calendar
+          </button>
         </>
       )}
+
+      <Modal open={sharing} title="Show in Google Calendar" onClose={() => setSharing(false)}>
+        <CalendarFeed />
+      </Modal>
 
       <Modal open={editing !== null} title={editing?.event ? "Event" : "New event"} onClose={() => setEditing(null)}>
         {editing && <EventForm key={editing.event?.id ?? "new"} event={editing.event} date={editing.date} onDone={() => setEditing(null)} />}

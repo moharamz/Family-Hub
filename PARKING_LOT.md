@@ -16,6 +16,7 @@ Ideas we like but haven't built yet. Pick any of these up later.
 ## Family app (the bigger vision)
 
 - **Kids see their own events** — events tagged for a child show on that child's screen (read-only).
+- **Google Calendar events in FamOps** — paste a Google calendar's secret iCal address so its events show (read-only) in FamOps. (FamOps → Google is done: 🔗 Show in Google Calendar.)
 - **Calendar reminders** — a nudge before appointments (needs push notifications).
 - **Special events** — birthdays and occasions, linked to wish lists.
 - **Chat extras** — emoji reactions on single messages, rename a group, add people to a group later.

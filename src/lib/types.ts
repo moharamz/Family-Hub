@@ -9,6 +9,8 @@ export interface Family {
   join_code?: string;
   /** The code only works before this time (and only once). */
   join_code_expires_at?: string | null;
+  /** Private calendar-feed link (parents only; needs update 016). */
+  calendar_token?: string | null;
   timezone?: string;
   created_by: string;
 }
