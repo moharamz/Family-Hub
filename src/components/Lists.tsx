@@ -111,19 +111,20 @@ type ListProps = { onToggle: (i: ListItem) => void; onEdit: (i: ListItem) => voi
 function QuickAdd({ list, extra, children }: { list: ListKind; extra?: Partial<ListItem>; children?: React.ReactNode }) {
   const { family, refresh } = useFamily();
   const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const t = title.trim();
     if (!t) return;
-    setBusy(true);
+    // Clear straight away so the next item can be typed while this one saves.
+    setTitle("");
     setError(null);
     const { error } = await supabase.from("list_items").insert({ family_id: family!.id, list, title: t, ...extra });
-    setBusy(false);
-    if (error) return setError(errorMessage(error));
-    setTitle("");
+    if (error) {
+      setTitle((now) => now || t); // give the text back if nothing new was typed
+      return setError(errorMessage(error));
+    }
     await refresh();
   }
 
@@ -131,7 +132,7 @@ function QuickAdd({ list, extra, children }: { list: ListKind; extra?: Partial<L
     <form onSubmit={add} className="mb-4 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-100">
       <div className="flex gap-2">
         <input className={`${input} flex-1`} maxLength={120} placeholder={LISTS[list].placeholder} value={title} onChange={(e) => setTitle(e.target.value)} />
-        <button className={`${btn.primary} px-5`} disabled={busy || !title.trim()}>
+        <button className={`${btn.primary} px-5`} disabled={!title.trim()}>
           Add
         </button>
       </div>
