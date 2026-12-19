@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useFamily } from "@/lib/family-context";
 import { formatDate, formatMoney, parseAmount, todayISO } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
-import type { ListItem, ListKind } from "@/lib/types";
+import type { GroceryCategory, ListItem, ListKind } from "@/lib/types";
 import { ParentHeader } from "./Dashboard";
 import { btn, ErrorText, Field, input, Modal, errorMessage } from "./ui";
 
@@ -13,6 +13,29 @@ const LISTS: Record<ListKind, { icon: string; label: string; placeholder: string
   groceries: { icon: "🛒", label: "Groceries", placeholder: "Add groceries or weekly buys…" },
   wishlist: { icon: "🎁", label: "Wish list", placeholder: "Add a wish or want…" },
 };
+
+/** Grocery categories, in the order they show on the list. Items with none go under "Other". */
+const CATEGORIES: { key: GroceryCategory; label: string }[] = [
+  { key: "breads", label: "🍞 Breads" },
+  { key: "produce", label: "🥗 Fruits and Salads" },
+  { key: "dairy", label: "🥛 Milk and Eggs" },
+  { key: "frozen", label: "🧊 Frozen Foods" },
+  { key: "snacks", label: "🍿 Snacks & Drinks" },
+  { key: "clothes", label: "👕 Clothes" },
+];
+
+function CategorySelect({ value, onChange, className }: { value: GroceryCategory | ""; onChange: (v: GroceryCategory | "") => void; className?: string }) {
+  return (
+    <select aria-label="Category" className={className ?? input} value={value} onChange={(e) => onChange(e.target.value as GroceryCategory | "")}>
+      <option value="">📦 Other</option>
+      {CATEGORIES.map((c) => (
+        <option key={c.key} value={c.key}>
+          {c.label}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /** "Who" on a wish list: a child, a parent, or the whole family. */
 type Who = { kind: "child" | "member" | "family"; id: string | null };
@@ -245,24 +268,32 @@ function TodoList(props: ListProps) {
 
 function GroceryList(props: ListProps) {
   const { family, listItems = [], refresh } = useFamily();
+  // The dropdown stays on the last category picked, handy for adding several at once.
+  const [category, setCategory] = useState<GroceryCategory | "">("");
   const items = listItems.filter((i) => i.list === "groceries");
   const open = items.filter((i) => !i.done);
   const done = items.filter((i) => i.done).sort(byDoneAt);
   const openTitles = new Set(open.map((i) => i.title.toLowerCase()));
 
   // "Buy again": things bought in the last 30 days that aren't on the list now, most frequent first.
-  const counts = new Map<string, { title: string; n: number }>();
+  const counts = new Map<string, { title: string; n: number; category: GroceryCategory | null }>();
   for (const i of done) {
     const k = i.title.toLowerCase();
     if (openTitles.has(k)) continue;
-    counts.set(k, { title: i.title, n: (counts.get(k)?.n ?? 0) + 1 });
+    const prev = counts.get(k);
+    counts.set(k, { title: i.title, n: (prev?.n ?? 0) + 1, category: prev?.category ?? i.category ?? null });
   }
   const again = [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 12);
 
-  async function addAgain(title: string) {
-    await supabase.from("list_items").insert({ family_id: family!.id, list: "groceries", title });
+  async function addAgain(a: { title: string; category: GroceryCategory | null }) {
+    // Back on the list in the same category as last time.
+    await supabase.from("list_items").insert({ family_id: family!.id, list: "groceries", title: a.title, ...(a.category ? { category: a.category } : {}) });
     await refresh();
   }
+
+  const groups = [...CATEGORIES, { key: null, label: "📦 Other" }]
+    .map((c) => ({ ...c, items: open.filter((i) => (i.category ?? null) === c.key) }))
+    .filter((g) => g.items.length > 0);
 
   async function clearTicked() {
     if (!confirm(`Remove ${done.length} ticked item${done.length === 1 ? "" : "s"}? (“Buy again” will forget them.)`)) return;
@@ -272,7 +303,19 @@ function GroceryList(props: ListProps) {
 
   return (
     <>
-      <QuickAdd list="groceries" />
+      <QuickAdd
+        list="groceries"
+        extra={category ? { category } : undefined}
+      >
+        <label className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+          Category
+          <CategorySelect
+            value={category}
+            onChange={setCategory}
+            className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          />
+        </label>
+      </QuickAdd>
       {again.length > 0 && (
         <div className="mb-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Buy again</p>
@@ -280,7 +323,7 @@ function GroceryList(props: ListProps) {
             {again.map((a) => (
               <button
                 key={a.title}
-                onClick={() => addAgain(a.title)}
+                onClick={() => addAgain(a)}
                 className="rounded-full bg-white px-3 py-1.5 text-sm text-slate-700 ring-1 ring-slate-200 hover:bg-indigo-50 hover:text-indigo-700"
               >
                 ＋ {a.title}
@@ -292,17 +335,26 @@ function GroceryList(props: ListProps) {
       {open.length === 0 ? (
         <Empty text="The shopping list is empty." />
       ) : (
-        <Card>
-          {open.map((i) => (
-            <Row
-              key={i.id}
-              item={i}
-              {...props}
-              sub={i.note || undefined}
-              right={i.quantity ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-600">{i.quantity}</span> : undefined}
-            />
+        <div className="space-y-4">
+          {groups.map((g) => (
+            <section key={g.key ?? "other"}>
+              <h3 className="mb-1 px-1 text-sm font-semibold text-slate-700">
+                {g.label} <span className="font-normal text-slate-400">({g.items.length})</span>
+              </h3>
+              <Card>
+                {g.items.map((i) => (
+                  <Row
+                    key={i.id}
+                    item={i}
+                    {...props}
+                    sub={i.note || undefined}
+                    right={i.quantity ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-sm text-slate-600">{i.quantity}</span> : undefined}
+                  />
+                ))}
+              </Card>
+            </section>
           ))}
-        </Card>
+        </div>
       )}
       <DoneSection items={done} label="Got it" {...props} />
       {done.length > 0 && (
@@ -412,6 +464,7 @@ function ItemForm({ item, onDone }: { item: ListItem; onDone: () => void }) {
   const [title, setTitle] = useState(item.title);
   const [note, setNote] = useState(item.note ?? "");
   const [quantity, setQuantity] = useState(item.quantity ?? "");
+  const [category, setCategory] = useState<GroceryCategory | "">(item.category ?? "");
   const [due, setDue] = useState(item.due_on ?? "");
   const [assignee, setAssignee] = useState(item.assigned_to ?? "");
   const [who, setWho] = useState<Who>(whoOf(item));
@@ -429,7 +482,11 @@ function ItemForm({ item, onDone }: { item: ListItem; onDone: () => void }) {
     setError(null);
     const values: Partial<ListItem> = { title: title.trim(), note: note.trim() || null };
     if (item.list === "todo") Object.assign(values, { due_on: due || null, assigned_to: assignee || null }, unlink ? { event_id: null } : {});
-    if (item.list === "groceries") values.quantity = quantity.trim() || null;
+    if (item.list === "groceries") {
+      values.quantity = quantity.trim() || null;
+      // Only send the category when it changed, so editing still works before update 015.
+      if (category !== (item.category ?? "")) values.category = category || null;
+    }
     if (item.list === "wishlist") Object.assign(values, whoFields(who), { price_cents: price.trim() ? parseAmount(price) : null, url: link || null });
     const { error } = await supabase.from("list_items").update(values).eq("id", item.id);
     if (error) {
@@ -483,9 +540,14 @@ function ItemForm({ item, onDone }: { item: ListItem; onDone: () => void }) {
       )}
 
       {item.list === "groceries" && (
-        <Field label="How many / how much (optional)">
-          <input className={input} maxLength={30} placeholder="e.g. 2, 1 kg, a big bag" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-        </Field>
+        <>
+          <Field label="Category">
+            <CategorySelect value={category} onChange={setCategory} />
+          </Field>
+          <Field label="How many / how much (optional)">
+            <input className={input} maxLength={30} placeholder="e.g. 2, 1 kg, a big bag" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+          </Field>
+        </>
       )}
 
       {item.list === "wishlist" && (

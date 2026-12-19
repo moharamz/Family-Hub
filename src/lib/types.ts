@@ -107,7 +107,11 @@ export interface ListItem {
   created_by: string | null;
   created_at: string;
   event_id?: string | null;
+  /** Groceries only (needs update 015). */
+  category?: GroceryCategory | null;
 }
+
+export type GroceryCategory = "breads" | "produce" | "dairy" | "frozen" | "snacks" | "clothes";
 
 export type Repeat = "none" | "weekly" | "monthly" | "yearly";
 
