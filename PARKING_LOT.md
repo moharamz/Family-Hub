@@ -20,4 +20,4 @@ Ideas we like but haven't built yet. Pick any of these up later.
 - **Calendar reminders** — a nudge before appointments (needs push notifications).
 - **Special events** — birthdays and occasions, linked to wish lists.
 - **Chat extras** — emoji reactions on single messages, rename a group, add people to a group later.
-- **Wall extras** — photos (Supabase Storage, 1 GB free), more automatic wins (savings goals reached, birthdays from the calendar), pin a post.
+- **Wall extras** — photo uploads from the phone (Supabase Storage, 1 GB free; YouTube and Google Drive links already work), more automatic wins (savings goals reached, birthdays from the calendar), pin a post.

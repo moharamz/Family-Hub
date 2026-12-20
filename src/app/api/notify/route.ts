@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { mediaSummary } from "@/lib/media";
 import { sendNotification, setVapidDetails } from "web-push";
 import { winText } from "@/lib/wall-text";
 import type { WinMeta } from "@/lib/types";
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
       recipients = everyone;
     } else {
       title = `${name(row.author_id)} posted`;
-      body = cut(row.body ?? "");
+      body = cut(mediaSummary(row.body ?? ""));
       recipients = everyone.filter((u) => u !== row.author_id);
     }
   } else {

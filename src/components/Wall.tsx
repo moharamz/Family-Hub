@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useFamily } from "@/lib/family-context";
+import { parseMedia } from "@/lib/media";
 import { winText } from "@/lib/wall-text";
 import { supabase } from "@/lib/supabase";
 import type { Post, PostComment, PostReaction } from "@/lib/types";
+import { PostMedia } from "./PostMedia";
 import { btn, ErrorText, errorMessage, input } from "./ui";
 
 export const REACTIONS = ["❤️", "👍", "😂", "🎉", "😮", "🙏"];
@@ -134,9 +136,10 @@ function Composer({ onError }: { onError: (e: string | null) => void }) {
         onChange={(e) => setText(e.target.value)}
         maxLength={1000}
         rows={2}
-        placeholder="Share something with the family…"
+        placeholder="Share something with the family… (paste a YouTube or Google Drive link to add a video or picture)"
         className={`${input} resize-none`}
       />
+      <ComposerPreview text={text} />
       {showEmojis && (
         <div className="mt-2 flex flex-wrap gap-1">
           {QUICK_EMOJIS.map((em) => (
@@ -202,7 +205,7 @@ function PostCard({
               {win.text}
             </p>
           ) : (
-            <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-slate-800">{post.body}</p>
+            <PostBody body={post.body ?? ""} />
           )}
         </div>
       </div>
@@ -358,6 +361,30 @@ function Comments({
           Send
         </button>
       </form>
+    </div>
+  );
+}
+
+/** A post's text, with YouTube and Google Drive links shown as a player or picture. */
+function PostBody({ body }: { body: string }) {
+  const { text, media } = parseMedia(body);
+  return (
+    <>
+      {text && <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-slate-800">{text}</p>}
+      <PostMedia media={media} />
+    </>
+  );
+}
+
+/** While writing: show the videos and pictures the post will have. */
+function ComposerPreview({ text }: { text: string }) {
+  const { media } = parseMedia(text);
+  if (media.length === 0) return null;
+  const hasDrive = media.some((m) => m.kind === "drive");
+  return (
+    <div className="mt-2">
+      <PostMedia media={media} />
+      {hasDrive && <p className="mt-1 text-xs text-slate-500">Google Drive pictures show only if the picture is shared as “Anyone with the link”.</p>}
     </div>
   );
 }
