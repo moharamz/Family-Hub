@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { driveImage, driveLink, youtubeEmbed, youtubeLink, youtubeThumb, type Media } from "@/lib/media";
 
 /** Videos and pictures from links in a wall post. */
@@ -8,7 +8,15 @@ export function PostMedia({ media }: { media: Media[] }) {
   if (media.length === 0) return null;
   return (
     <div className="mt-2 space-y-2">
-      {media.map((m, i) => (m.kind === "youtube" ? <YouTube key={`y${i}${m.id}`} id={m.id} start={m.start} /> : <DrivePicture key={`d${i}${m.id}`} id={m.id} />))}
+      {media.map((m, i) =>
+        m.kind === "youtube" ? (
+          <YouTube key={`y${i}${m.id}`} id={m.id} start={m.start} />
+        ) : m.kind === "drive" ? (
+          <DrivePicture key={`d${i}${m.id}`} id={m.id} />
+        ) : (
+          <GooglePhoto key={`g${i}${m.url}`} url={m.url} />
+        ),
+      )}
     </div>
   );
 }
@@ -64,6 +72,37 @@ function DrivePicture({ id }: { id: string }) {
     <a href={driveLink(id)} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl bg-slate-100">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={driveImage(id)} alt="Picture from Google Drive" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="max-h-[480px] w-full object-contain" />
+    </a>
+  );
+}
+
+/** A photo or album shared from Google Photos. FamOps's server finds the photo behind the link. */
+function GooglePhoto({ url }: { url: string }) {
+  const [state, setState] = useState<{ image: string } | "loading" | "failed">("loading");
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/photo?url=${encodeURIComponent(url)}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { image?: string }) => live && setState(d.image ? { image: d.image } : "failed"))
+      .catch(() => live && setState("failed"));
+    return () => {
+      live = false;
+    };
+  }, [url]);
+
+  if (state === "loading") return <div className="aspect-[4/3] w-full animate-pulse rounded-xl bg-slate-100" aria-label="Loading photo" />;
+  if (state === "failed") {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" className="block rounded-xl bg-slate-50 p-3 text-sm text-slate-600 ring-1 ring-slate-200">
+        🖼️ Can’t show this Google Photos link here. <span className="text-indigo-600">Open in Google Photos ↗</span>
+      </a>
+    );
+  }
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl bg-slate-100">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={state.image} alt="Photo from Google Photos" loading="lazy" referrerPolicy="no-referrer" onError={() => setState("failed")} className="max-h-[480px] w-full object-contain" />
     </a>
   );
 }

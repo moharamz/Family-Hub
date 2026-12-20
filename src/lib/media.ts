@@ -1,10 +1,10 @@
 /**
- * Finds YouTube and Google Drive links in a wall post, so the wall can show
+ * Finds YouTube, Google Drive and Google Photos links in a wall post, so the wall can show
  * a video player or a picture instead of the bare link.
  * Nothing is uploaded or stored: the post keeps only the link.
  */
 
-export type Media = { kind: "youtube"; id: string; start: number } | { kind: "drive"; id: string };
+export type Media = { kind: "youtube"; id: string; start: number } | { kind: "drive"; id: string } | { kind: "gphotos"; url: string };
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -38,12 +38,27 @@ function toMedia(raw: string): Media | null {
     return null;
   }
 
+  // Google Photos share links: the server looks up the photo (see /api/photo).
+  const gp = googlePhotosLink(u);
+  if (gp) return { kind: "gphotos", url: gp };
+
   if (host === "drive.google.com" || host === "docs.google.com") {
     let id: string | null = null;
     const d = parts.indexOf("d");
     if (parts[0] === "file" && d === 1) id = parts[2] ?? null;
     else if (parts[0] === "open" || parts[0] === "uc" || parts[0] === "thumbnail") id = u.searchParams.get("id");
     if (id && DRIVE_ID.test(id)) return { kind: "drive", id };
+  }
+  return null;
+}
+
+/** A Google Photos share link, tidied, or null. */
+export function googlePhotosLink(u: URL): string | null {
+  if (u.protocol !== "https:") return null;
+  if (u.hostname === "photos.app.goo.gl" && /^\/[A-Za-z0-9_-]{6,40}$/.test(u.pathname)) return `https://photos.app.goo.gl${u.pathname}`;
+  if (u.hostname === "photos.google.com" && /^\/(u\/\d+\/)?share\/[A-Za-z0-9_-]{10,200}(\/photo\/[A-Za-z0-9_-]{10,200})?$/.test(u.pathname)) {
+    const key = u.searchParams.get("key");
+    return `https://photos.google.com${u.pathname}${key && /^[A-Za-z0-9_-]{5,200}$/.test(key) ? `?key=${key}` : ""}`;
   }
   return null;
 }
