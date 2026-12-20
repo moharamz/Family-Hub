@@ -38,7 +38,7 @@ export async function GET(request: Request) {
   }
   if (!page || !page.ok) return Response.json({ error: "Couldn’t open that Google Photos link" }, { status: 404 });
 
-  const html = (await page.text()).slice(0, 500_000);
+  const html = (await page.text()).slice(0, 4_000_000); // the photo address is near the end of a ~1 MB page
   const meta = (prop: string) =>
     html.match(new RegExp(`<meta[^>]+property="og:${prop}"[^>]+content="([^"]*)"`))?.[1]?.replaceAll("&amp;", "&") ?? null;
 
